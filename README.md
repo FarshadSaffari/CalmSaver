@@ -28,7 +28,7 @@ CalmSaver leaves the monitor connected. It puts a fullscreen window over the idl
 
 ## The calm part
 
-[FS Kynd](https://www.farshad-saffari.com/index.php/fs-kynd/) builds on an existing idea, calm technology: a thing stays at the edge of your attention and moves to the center only when you need it. In CalmSaver that gives a few plain rules:
+[FS Kynd](https://www.farshad-saffari.com/index.php/fs-kynd-philosophy/) builds on an existing idea, calm technology: a thing stays at the edge of your attention and moves to the center only when you need it. In CalmSaver that gives a few plain rules:
 
 - It plays no sounds and shows no notifications.
 - The scenes are black and white, and they move slowly.

@@ -18,6 +18,8 @@ You don't need to install .NET.
 
 ## Why it exists
 
+I built CalmSaver to protect any screen, and also to help me focus on the main one. There is more about it, with a short video, on [my website](https://www.farshad-saffari.com/index.php/portfolio/calmsaver/).
+
 A normal Windows screensaver starts only when the whole PC is idle, and any input wakes every screen at once. So on a desk with OLED monitors, the second screen keeps showing the same static windows while you work on the first one.
 
 You can put the second monitor to sleep instead. But over DisplayPort, Windows often treats it as unplugged and moves your open windows to the other screen.

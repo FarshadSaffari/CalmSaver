@@ -1,0 +1,50 @@
+name: Release
+
+# Push a tag like v0.1.1 to build the zip and publish it as a pre-release.
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      NAME: CalmSaver-${{ github.ref_name }}-win-x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Test
+        run: dotnet test CalmSaver.sln -c Release
+
+      - name: Build the app folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/CalmSaver/CalmSaver.csproj -c Release -r win-x64 --self-contained true -p:DebugType=none -p:DebugSymbols=false -o "out/$env:NAME"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Remove-Item "out/$env:NAME/Microsoft.Web.WebView2.*.xml"
+          Copy-Item LICENSE "out/$env:NAME/LICENSE.txt"
+          Copy-Item packaging/README.txt "out/$env:NAME/README.txt"
+          $webview = (Get-ChildItem "$HOME/.nuget/packages/microsoft.web.webview2" -Directory | Select-Object -First 1).FullName
+          $dotnet = Split-Path (Get-Command dotnet).Source
+          Get-Content "$webview/LICENSE.txt", "$webview/NOTICE.txt", "$dotnet/LICENSE.txt", "$dotnet/ThirdPartyNotices.txt" | Set-Content "out/$env:NAME/THIRD-PARTY-NOTICES.txt"
+
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $p = Start-Process "out/$env:NAME/CalmSaver.exe" -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with code $($p.ExitCode)" }
+
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path "out/$env:NAME" -DestinationPath "$env:NAME.zip"
+          gh release create $env:GITHUB_REF_NAME "$env:NAME.zip" --title "CalmSaver $env:GITHUB_REF_NAME" --notes-file packaging/release-notes.md --prerelease --verify-tag

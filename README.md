@@ -2,19 +2,21 @@
 
 > **In development.** `v0.1.0` is an early version you can build from source. Known issues are listed under [Planned for 0.1.1](#planned-for-011).
 
-CalmSaver is a Windows system-tray screensaver for multi-monitor desks. Each display tracks its own idle timer, fading unused screens into black-and-white WebGL2 topographic lines while the monitor you are working on stays awake.
+CalmSaver is a Windows screensaver for desks with more than one monitor. Each display has its own idle timer. The screens you are not using fade to black-and-white topographic lines, and the one you are working on stays awake.
 
 ![CalmSaver settings window](docs/screenshots/settings-ui.png)
 
 ## Why it exists
 
-Windows `.scr` screensavers only start when the entire PC goes idle, and any input wakes every screen at once. On a multi-monitor OLED or studio setup, that leaves secondary displays burning static UI while you work on the primary screen. Putting a secondary DisplayPort monitor to hardware sleep avoids burn-in, though Windows often shuffles open windows onto the remaining active screen when a monitor disconnects.
+A normal Windows screensaver starts only when the whole PC is idle, and any input wakes every screen at once. So on a desk with OLED monitors, the second screen keeps showing the same static windows while you work on the first one.
 
-CalmSaver covers idle displays individually with non-activating fullscreen black overlays (`WS_EX_NOACTIVATE`) without disconnecting the monitor or stealing keyboard focus. Closing settings hides straight to the system tray with no taskbar icon.
+You can put the second monitor to sleep instead. But over DisplayPort, Windows often treats it as unplugged and moves your open windows to the other screen.
+
+CalmSaver leaves the monitor connected. It puts a fullscreen window over the idle display, and that window never takes keyboard focus. The app lives in the system tray, and closing the settings window sends it back there.
 
 ## Scenes and overlays
 
-CalmSaver ships with four monochrome GLSL ES 3.00 shaders rendered in WebView2:
+There are four scenes. Each one is a GLSL ES 3.00 shader, drawn with WebGL2 inside WebView2:
 
 ![Four monochrome topographic wave scenes](docs/screenshots/scenes-overview.png)
 
@@ -25,41 +27,56 @@ CalmSaver ships with four monochrome GLSL ES 3.00 shaders rendered in WebView2:
 | `scanning-ribbons` | Back-to-front occluded parallel wave ridgelines |
 | `silken-interference` | Dense dual-warped wave contours where steep slopes glow brighter than troughs |
 
-Each display also has an independent overlay switch:
+You can put a clock on top, set separately for each display:
 
 | Digital time + monthly calendar | Analog dial |
 |---|---|
 | ![Elevation Horizon with digital clock and calendar](docs/screenshots/elevation-digital-calendar.png) | ![Scanning Ribbons with analog clock](docs/screenshots/ribbons-analog-clock.png) |
 
-Overlays support `bottom-left`, `center`, and `bottom-right` placement, 12-hour or 24-hour time, optional seconds, and slow pixel drift within a few pixels to spread OLED subpixel wear. Overlay dates currently use English weekday/month names, Monday-first calendar weeks, and `Mon, Dec 21` formatting.
+The clock can sit at the bottom left, center or bottom right, in 12-hour or 24-hour time, with or without seconds. It drifts slowly, by up to 14 pixels, to spread the wear on OLED panels. Dates are in English for now, weeks start on Monday, and the format is `Mon, Dec 21`.
 
-## Idle detection and keep-awake guards
+## When a display sleeps and wakes
 
-- Cursor movement wakes only the display under the pointer. Typing or scrolling without moving the mouse keeps the focused window's display awake while inactive displays keep counting down.
-- Built-in guards hold sleep off automatically during fullscreen apps (per display, ignoring normal maximized windows), active Windows media playback, Windows presentation mode, active microphone or camera calls, and OBS/Streamlabs/XSplit screen capture. Note: media playback and fullscreen 3D checks apply across the session, so playing background music keeps all monitors awake unless that guard is toggled off.
-- Shaders default to 30 FPS (configurable to 60 FPS or Native) and auto-scale to 67% resolution on heavy 3D shaders (`elevation-horizon`, `scanning-ribbons`) to keep GPU power low.
-- Press `Ctrl+Shift+Alt+S` (or use the tray menu) to sleep inactive displays immediately or wake sleeping ones without interfering with `AltGr` keyboard shortcuts.
+Moving the mouse wakes only the display under the pointer. If you type or scroll without moving the mouse, the display with the focused window stays awake and the others keep counting down.
+
+Press `Ctrl+Shift+Alt+S`, or use the tray menu, to put the inactive displays to sleep now or wake the sleeping ones.
+
+CalmSaver also keeps displays awake when:
+
+- an app is fullscreen on that display (a normal maximized window does not count)
+- music or video is playing
+- Windows is in presentation mode, or a 3D app is fullscreen
+- the microphone or camera is in use
+- OBS, Streamlabs or XSplit is open
+
+Only the first check is per display. The others keep every display awake, so background music will stop CalmSaver from starting. You can turn each check off in settings.
+
+Scenes run at 30 FPS by default, and you can choose 60 or the native rate of the display. `elevation-horizon` and `scanning-ribbons` are the heavy ones, so they render at 67% resolution to use less GPU power.
 
 ## Current status (`v0.1.0`)
 
-Verified today:
+What has been tested so far:
 
-- Built and tested on Windows 11 (`net8.0-windows10.0.19041.0`, WebView2 Runtime) with 0 warnings.
-- 10 unit tests covering per-monitor idle sleep/wake, slow cursor accumulation, focused-window typing immunity, guard blocking, stale mic entry rejection, settle grace, config normalization/backup, and scene catalog loading.
-- `--self-test` smoke check and headless Chromium verification across all four shaders and overlays.
-- Live single-monitor and mixed-DPI multi-monitor overlay placement verified on Windows 11.
+- It builds and runs on Windows 11 with 0 warnings.
+- 10 unit tests pass. They cover the idle timer, the keep-awake checks, the config file and scene loading.
+- All four scenes and both clocks were checked in headless Chromium.
+- Overlays land in the right place on two monitors with different scaling (100% and 125%).
 
 ### Planned for 0.1.1
 
 - Bring the animation back after two GPU crashes within seconds. Today the overlay stays black until CalmSaver restarts.
 - Fix a rare case where switching scenes while an overlay is loading shows the previous scene until the next sleep.
 
-### Later, or not yet verified on hardware
+### Not tested yet
 
-- Monitor hot-unplug while sleeping and multi-hour soak testing.
-- MSIX packaging (`StartupTask`) for a Microsoft Store release.
-- User scene directory under `%APPDATA%\CalmSaver\scenes` alongside the bundled scenes.
-- Pure-black OLED mode and additional scene presets.
+- Unplugging a monitor while it sleeps.
+- Running for many hours.
+
+### Later
+
+- A Microsoft Store version (MSIX).
+- Your own scenes, loaded from `%APPDATA%\CalmSaver\scenes`.
+- A pure black mode for OLED, and more scene presets.
 
 ## Requirements
 
@@ -80,12 +97,12 @@ Launch the app:
 .\src\CalmSaver\bin\Release\net8.0-windows10.0.19041.0\CalmSaver.exe
 ```
 
-Useful command-line flags:
+Command-line flags:
 
-- `--minimized` starts directly in the system tray without opening settings.
-- `--self-test` checks display enumeration, scene loading, config round-trip, and activity guards, then exits.
+- `--minimized` starts in the system tray without opening settings.
+- `--self-test` checks the displays, scenes, config file and keep-awake checks, then exits.
 
-Create a self-contained portable folder for distribution:
+To make a portable folder that runs without installing .NET:
 
 ```powershell
 dotnet publish src\CalmSaver\CalmSaver.csproj -c Release -r win-x64 --self-contained true -o dist\CalmSaver-win-x64
@@ -93,8 +110,10 @@ dotnet publish src\CalmSaver\CalmSaver.csproj -c Release -r win-x64 --self-conta
 
 ## Adding a new scene
 
-Scenes are loaded from `src/CalmSaver/Web/scenes/<scene-id>/`. Each folder holds a `manifest.json` file and a WebGL2 `shader.glsl` fragment shader. The settings window reads parameter sliders (`min`, `max`, `step`, `default`) directly from the manifest. See [CONTRIBUTING.md](CONTRIBUTING.md) for the exact uniform list and GLSL rules.
+Each scene is a folder in `src/CalmSaver/Web/scenes/<scene-id>/` with a `manifest.json` and a `shader.glsl`. The sliders in the settings window come from the manifest. [CONTRIBUTING.md](CONTRIBUTING.md) has the list of uniforms and the GLSL rules.
 
 ## Privacy and license
 
-CalmSaver's own code makes zero network requests and stores configuration locally in `%APPDATA%\CalmSaver\config.json` (rendered inside the Microsoft Edge WebView2 Runtime). See [PRIVACY.md](PRIVACY.md) and [LICENSE](LICENSE) (MIT).
+CalmSaver's own code makes no network requests. Your settings stay on your PC in `%APPDATA%\CalmSaver\config.json`. The windows are drawn by Microsoft Edge WebView2, which Microsoft updates separately. See [PRIVACY.md](PRIVACY.md).
+
+MIT license, see [LICENSE](LICENSE).

@@ -2,7 +2,7 @@
 
 Effective date: 2026-12-21
 
-CalmSaver runs completely offline on your Windows device.
+CalmSaver runs on your Windows PC. It has no account and no server.
 
 ## Data collection
 

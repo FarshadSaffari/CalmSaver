@@ -4,6 +4,8 @@
 
 CalmSaver is a Windows screensaver for desks with more than one monitor. Each display has its own idle timer. The screens you are not using fade to black-and-white topographic lines, and the one you are working on stays awake.
 
+CalmSaver is a project by FS Kynd, a small design practice for calm technology.
+
 ![CalmSaver settings window](docs/screenshots/settings-ui.png)
 
 ## Why it exists
@@ -13,6 +15,16 @@ A normal Windows screensaver starts only when the whole PC is idle, and any inpu
 You can put the second monitor to sleep instead. But over DisplayPort, Windows often treats it as unplugged and moves your open windows to the other screen.
 
 CalmSaver leaves the monitor connected. It puts a fullscreen window over the idle display, and that window never takes keyboard focus. The app lives in the system tray, and closing the settings window sends it back there.
+
+## The calm part
+
+[FS Kynd](https://www.farshad-saffari.com/index.php/fs-kynd/) builds on an existing idea, calm technology: a thing stays at the edge of your attention and moves to the center only when you need it. In CalmSaver that gives a few plain rules:
+
+- It plays no sounds and shows no notifications.
+- The scenes are black and white, and they move slowly.
+- It never takes the keyboard from the window you are typing in.
+- Move the mouse to a sleeping screen and it wakes up.
+- You decide when each screen sleeps, and you can pause all of it.
 
 ## Scenes and overlays
 

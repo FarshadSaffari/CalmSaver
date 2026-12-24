@@ -1,0 +1,237 @@
+.cs-overlay-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #f2f2f0;
+  user-select: none;
+}
+
+.cs-overlay-root[data-hidden="true"] {
+  display: none;
+}
+
+.cs-overlay-anchor {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  will-change: transform, opacity;
+  transition: opacity 220ms ease-out;
+}
+
+.cs-overlay-root[data-position="center"] .cs-overlay-anchor {
+  top: 50%;
+  left: 50%;
+  align-items: center;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.cs-overlay-root[data-position="bottom-left"] .cs-overlay-anchor {
+  bottom: clamp(28px, 5.5vh, 64px);
+  left: clamp(32px, 4.5vw, 72px);
+  align-items: flex-start;
+  text-align: left;
+}
+
+.cs-overlay-root[data-position="bottom-right"] .cs-overlay-anchor {
+  bottom: clamp(28px, 5.5vh, 64px);
+  right: clamp(32px, 4.5vw, 72px);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.cs-overlay-card {
+  position: relative;
+  padding: 28px 36px;
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side at center,
+    rgba(0, 0, 0, 0.76) 0%,
+    rgba(0, 0, 0, 0.42) 56%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* Compact preview scaling inside the Settings studio frame */
+.cs-overlay-root[data-compact="true"] .cs-overlay-anchor {
+  bottom: 8px;
+  left: 10px;
+  right: 10px;
+}
+
+.cs-overlay-root[data-compact="true"][data-position="bottom-left"] .cs-overlay-anchor {
+  right: auto;
+  bottom: 8px;
+  left: 10px;
+}
+
+.cs-overlay-root[data-compact="true"][data-position="bottom-right"] .cs-overlay-anchor {
+  left: auto;
+  bottom: 8px;
+  right: 10px;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-overlay-card {
+  padding: 8px 12px;
+}
+
+.cs-digital-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-digital-wrap {
+  gap: 4px;
+}
+
+.cs-overlay-root[data-position="center"] .cs-digital-wrap {
+  align-items: center;
+}
+
+.cs-overlay-root[data-position="bottom-right"] .cs-digital-wrap {
+  align-items: flex-end;
+}
+
+.cs-time-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.cs-time {
+  font-size: clamp(42px, 5.4vw, 74px);
+  font-weight: 200;
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: #f4f4f2;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-time {
+  font-size: 20px;
+}
+
+.cs-ampm {
+  font-size: clamp(13px, 1.3vw, 18px);
+  font-weight: 400;
+  color: #a6a9af;
+  letter-spacing: 0.04em;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-ampm {
+  font-size: 8.5px;
+}
+
+.cs-date-line {
+  font-size: clamp(14px, 1.35vw, 18px);
+  font-weight: 400;
+  color: #c2c5cb;
+  letter-spacing: 0.01em;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-date-line {
+  font-size: 8.5px;
+}
+
+.cs-calendar {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  width: clamp(206px, 16vw, 248px);
+}
+
+.cs-overlay-root[data-compact="true"] .cs-calendar {
+  margin-top: 1px;
+  padding-top: 4px;
+  width: 124px;
+}
+
+.cs-cal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e2e3e5;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-cal-header {
+  font-size: 7.5px;
+  margin-bottom: 2px;
+}
+
+.cs-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px 2px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-cal-dow {
+  font-size: 10px;
+  color: #7c8088;
+  padding-bottom: 3px;
+}
+
+.cs-cal-day {
+  font-size: 11px;
+  line-height: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: #c9ccd2;
+}
+
+.cs-cal-day.is-muted {
+  color: #4b4e54;
+}
+
+.cs-cal-day.is-today {
+  color: #0b0b0c;
+  background: #f2f2f0;
+  font-weight: 600;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-cal-dow {
+  font-size: 6.5px;
+  padding-bottom: 1px;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-cal-day {
+  font-size: 7px;
+  line-height: 11px;
+  height: 11px;
+}
+
+/* Analog clock */
+.cs-analog-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.cs-analog-svg {
+  width: clamp(148px, 15vw, 224px);
+  height: clamp(148px, 15vw, 224px);
+  display: block;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-analog-svg {
+  width: 78px;
+  height: 78px;
+}
+
+.cs-analog-date {
+  font-size: clamp(12px, 1.1vw, 15px);
+  color: #b4b7be;
+  letter-spacing: 0.02em;
+}
+
+.cs-overlay-root[data-compact="true"] .cs-analog-date {
+  font-size: 9px;
+}

@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8D43F70D-4382-403B-92CA-B4D515FF53FD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CalmSaver", "src\CalmSaver\CalmSaver.csproj", "{06C4FA05-0791-43DC-909F-D6DBDEC0C094}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{AF1F6509-FF7C-456F-AA91-AA7290B5721D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CalmSaver.Tests", "tests\CalmSaver.Tests\CalmSaver.Tests.csproj", "{B7CE3992-5CCD-41AA-9F73-65C9455FBBAA}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{06C4FA05-0791-43DC-909F-D6DBDEC0C094}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{06C4FA05-0791-43DC-909F-D6DBDEC0C094}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{06C4FA05-0791-43DC-909F-D6DBDEC0C094}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{06C4FA05-0791-43DC-909F-D6DBDEC0C094}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7CE3992-5CCD-41AA-9F73-65C9455FBBAA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7CE3992-5CCD-41AA-9F73-65C9455FBBAA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7CE3992-5CCD-41AA-9F73-65C9455FBBAA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7CE3992-5CCD-41AA-9F73-65C9455FBBAA}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{06C4FA05-0791-43DC-909F-D6DBDEC0C094} = {8D43F70D-4382-403B-92CA-B4D515FF53FD}
+		{B7CE3992-5CCD-41AA-9F73-65C9455FBBAA} = {AF1F6509-FF7C-456F-AA91-AA7290B5721D}
+	EndGlobalSection
+EndGlobal

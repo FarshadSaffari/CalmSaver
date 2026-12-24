@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self';" />
+  <title>CalmSaver</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../shared/overlays.css" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      cursor: none;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+    }
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl-canvas"></canvas>
+    <div id="overlay"></div>
+  </div>
+
+  <script type="module">
+    import { TopoEngine } from "../shared/engine.js";
+    import { MinimalOverlay } from "../shared/overlays.js";
+
+    const canvas = document.getElementById("gl-canvas");
+    const overlayRoot = document.getElementById("overlay");
+
+    const engine = new TopoEngine(canvas, "../scenes");
+    const overlay = new MinimalOverlay(overlayRoot);
+
+    let isShown = false;
+    let showSeq = 0;
+    let configSeq = 0;
+    let activeOverlayCfg = { mode: "none" };
+
+    async function loadSceneWithFallback(sceneId, sceneParams, defaultScale) {
+      try {
+        await engine.setScene(sceneId || "cartographic-drift", sceneParams || {}, defaultScale ?? null);
+      } catch (err) {
+        console.error(err);
+        if (sceneId !== "cartographic-drift") {
+          try {
+            await engine.setScene("cartographic-drift", sceneParams || {}, null);
+          } catch (fallbackErr) {
+            console.error(fallbackErr);
+          }
+        }
+      }
+    }
+
+    async function applyMessage(msg) {
+      if (!msg || !msg.type) return;
+
+      if (msg.type === "show") {
+        isShown = true;
+        const myShowSeq = ++showSeq;
+        const myConfigSeq = ++configSeq;
+        activeOverlayCfg = msg.overlay || { mode: "none" };
+
+        engine.setPerformance({
+          targetFps: msg.targetFps ?? 30,
+          renderScale: msg.renderScale ?? 0.0
+        });
+        await loadSceneWithFallback(msg.sceneId || "cartographic-drift", msg.sceneParams || {}, msg.sceneDefaultScale);
+        if (!isShown || myShowSeq !== showSeq) return;
+
+        overlay.setConfig(activeOverlayCfg);
+        overlay.start();
+        overlayRoot.style.transition = "";
+        overlayRoot.style.opacity = "1";
+        engine.fadeIn(msg.fadeInMs ?? 600);
+        void myConfigSeq;
+      } else if (msg.type === "updateConfig") {
+        if (!isShown) return;
+        const myShowSeq = showSeq;
+        const myConfigSeq = ++configSeq;
+        activeOverlayCfg = msg.overlay || { mode: "none" };
+
+        engine.setPerformance({
+          targetFps: msg.targetFps ?? 30,
+          renderScale: msg.renderScale ?? 0.0
+        });
+        await loadSceneWithFallback(msg.sceneId || "cartographic-drift", msg.sceneParams || {}, msg.sceneDefaultScale);
+        if (!isShown || myShowSeq !== showSeq || myConfigSeq !== configSeq) return;
+
+        overlay.setConfig(activeOverlayCfg);
+      } else if (msg.type === "fadeOut") {
+        isShown = false;
+        ++showSeq;
+        const ms = Math.max(50, msg.durationMs ?? 180);
+        overlayRoot.style.transition = `opacity ${ms}ms ease-out`;
+        overlayRoot.style.opacity = "0";
+        engine.fadeOut(ms);
+      } else if (msg.type === "pause") {
+        isShown = false;
+        ++showSeq;
+        overlay.stop();
+        engine.pause();
+      }
+    }
+
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.addEventListener("message", (ev) => {
+        applyMessage(ev.data);
+      });
+    }
+
+    function sendDismiss() {
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage({ type: "dismiss" });
+      }
+    }
+
+    window.addEventListener("mousedown", () => sendDismiss());
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("scene") || !window.chrome?.webview) {
+      const sceneId = params.get("scene") || "cartographic-drift";
+      const overlayMode = params.get("overlay") || "digital-calendar";
+      const position = params.get("pos") || "bottom-left";
+      applyMessage({
+        type: "show",
+        sceneId,
+        fadeInMs: 0,
+        targetFps: params.has("fps") ? Number(params.get("fps")) : 30,
+        renderScale: params.has("scale") ? Number(params.get("scale")) : 0.0,
+        overlay: {
+          mode: overlayMode,
+          position,
+          use24Hour: true,
+          showSeconds: params.get("seconds") === "1",
+          pixelDrift: params.get("drift") !== "0"
+        }
+      });
+    }
+  </script>
+</body>
+</html>

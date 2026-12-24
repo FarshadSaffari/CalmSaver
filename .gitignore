@@ -1,0 +1,19 @@
+# .NET build artifacts
+bin/
+obj/
+dist/
+publish/
+*.user
+*.suo
+*.cache
+.vs/
+
+# WebView2 runtime cache
+WebView2/
+*.WebView2/
+
+# OS and editor noise
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log

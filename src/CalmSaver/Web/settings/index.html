@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CalmSaver</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../shared/overlays.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="12" cy="12" rx="9" ry="8" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.55" />
+          <ellipse cx="12" cy="12" rx="6" ry="5" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.85" />
+          <ellipse cx="12" cy="12" rx="2.8" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.4" />
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-name">CalmSaver</span>
+          <span id="global-status-text" class="brand-status">Running in tray</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-identify" type="button" class="btn btn-ghost">Identify</button>
+        <button id="btn-pause" type="button" class="btn btn-ghost">Pause all</button>
+        <button id="btn-sleep-idle" type="button" class="btn btn-primary">Sleep inactive</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-column">
+        <div class="preview-card">
+          <div class="preview-frame">
+            <canvas id="preview-canvas"></canvas>
+            <div id="preview-overlay"></div>
+          </div>
+          <div class="preview-footer">
+            <span id="preview-caption" class="preview-caption">Monitor 1, Cartographic Drift</span>
+            <button id="btn-preview-full" type="button" class="btn btn-overlay">Preview fullscreen</button>
+          </div>
+        </div>
+
+        <div class="topology-card">
+          <div class="section-head">
+            <span class="section-title">Displays</span>
+            <button id="btn-refresh-displays" type="button" class="btn-link">Refresh</button>
+          </div>
+          <div id="monitor-stage" class="monitor-stage" role="listbox" aria-label="Detected displays"></div>
+          <div id="monitor-list" class="monitor-list"></div>
+        </div>
+      </section>
+
+      <section class="inspector-column">
+        <nav class="tabs" role="tablist" aria-label="Settings sections">
+          <button class="tab is-active" type="button" role="tab" data-tab="display" aria-selected="true">Display</button>
+          <button class="tab" type="button" role="tab" data-tab="scene" aria-selected="false">Scene</button>
+          <button class="tab" type="button" role="tab" data-tab="guards" aria-selected="false">Guards &amp; app</button>
+        </nav>
+
+        <div class="tab-panels">
+          <!-- Display tab -->
+          <div id="panel-display" class="tab-panel is-active" role="tabpanel">
+            <div class="selected-banner">
+              <div>
+                <h2 id="selected-display-name" class="panel-heading">Monitor 1</h2>
+                <p id="selected-display-meta" class="panel-sub">2560 x 1440, 75 Hz, Primary</p>
+              </div>
+              <span id="selected-display-badge" class="status-pill">Active</span>
+            </div>
+
+            <div class="control-group">
+              <label class="switch-row">
+                <div class="switch-copy">
+                  <span class="control-label">Enable screensaver on this display</span>
+                  <span class="control-hint">Sleeps independently when cursor and focus stay elsewhere</span>
+                </div>
+                <input id="chk-mon-enabled" type="checkbox" class="switch" />
+              </label>
+
+              <div class="field-row">
+                <div class="field-copy">
+                  <span class="control-label">Idle timeout</span>
+                  <span class="control-hint">Time before this display fades to black and lines</span>
+                </div>
+                <div class="timeout-controls">
+                  <input id="num-timeout" type="number" min="5" max="14400" step="1" class="num-input" />
+                  <div class="segmented" role="group" aria-label="Timeout unit">
+                    <button id="unit-min" type="button" class="seg-btn is-active" data-unit="minutes">min</button>
+                    <button id="unit-sec" type="button" class="seg-btn" data-unit="seconds">sec</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row-actions">
+                <button id="btn-apply-timeout-all" type="button" class="btn-link">Apply timeout to all displays</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="group-title">Clock &amp; calendar overlay</div>
+              <div class="segmented segmented-full" id="overlay-mode-seg" role="group" aria-label="Overlay mode">
+                <button type="button" class="seg-btn" data-mode="none">Off</button>
+                <button type="button" class="seg-btn" data-mode="digital-calendar">Digital + calendar</button>
+                <button type="button" class="seg-btn" data-mode="analog">Analog clock</button>
+              </div>
+
+              <div id="overlay-details" class="overlay-details">
+                <div class="field-row">
+                  <span class="control-label">Placement</span>
+                  <div class="segmented" id="overlay-pos-seg" role="group" aria-label="Overlay placement">
+                    <button type="button" class="seg-btn" data-pos="bottom-left">Bottom left</button>
+                    <button type="button" class="seg-btn" data-pos="center">Center</button>
+                    <button type="button" class="seg-btn" data-pos="bottom-right">Bottom right</button>
+                  </div>
+                </div>
+
+                <label id="row-24h" class="switch-row">
+                  <span class="control-label">24-hour clock</span>
+                  <input id="chk-24h" type="checkbox" class="switch" />
+                </label>
+
+                <label class="switch-row">
+                  <span class="control-label">Show seconds</span>
+                  <input id="chk-seconds" type="checkbox" class="switch" />
+                </label>
+
+                <label class="switch-row">
+                  <div class="switch-copy">
+                    <span class="control-label">Pixel drift protection</span>
+                    <span class="control-hint">Shifts overlay a few pixels slowly to protect OLED panels</span>
+                  </div>
+                  <input id="chk-drift" type="checkbox" class="switch" />
+                </label>
+              </div>
+
+              <div class="row-actions">
+                <button id="btn-apply-style-all" type="button" class="btn-link">Apply scene &amp; overlay to all displays</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scene tab -->
+          <div id="panel-scene" class="tab-panel" role="tabpanel">
+            <div class="group-title">Topographic scenes</div>
+            <div id="scene-grid" class="scene-grid"></div>
+
+            <div class="control-group">
+              <div class="section-head">
+                <span class="group-title">Parameters</span>
+                <button id="btn-reset-params" type="button" class="btn-link">Reset defaults</button>
+              </div>
+              <div id="scene-params" class="params-list"></div>
+            </div>
+          </div>
+
+          <!-- Guards & app tab -->
+          <div id="panel-guards" class="tab-panel" role="tabpanel">
+            <div class="control-group">
+              <div class="group-title">Keep displays awake when</div>
+
+              <label class="switch-row">
+                <div class="switch-copy">
+                  <span class="control-label">Fullscreen app on that display</span>
+                  <span class="control-hint">Allows other idle displays to sleep while gaming or editing fullscreen</span>
+                </div>
+                <input id="guard-fullscreen" type="checkbox" class="switch" />
+              </label>
+
+              <label class="switch-row">
+                <div class="switch-copy">
+                  <span class="control-label">Video or media is playing</span>
+                  <span class="control-hint">Detects active Windows media sessions</span>
+                </div>
+                <input id="guard-media" type="checkbox" class="switch" />
+              </label>
+
+              <label class="switch-row">
+                <div class="switch-copy">
+                  <span class="control-label">Presentation or D3D fullscreen</span>
+                  <span class="control-hint">Respects Windows presentation and quiet state</span>
+                </div>
+                <input id="guard-presentation" type="checkbox" class="switch" />
+              </label>
+
+              <label class="switch-row">
+                <div class="switch-copy">
+                  <span class="control-label">Microphone or camera is in use</span>
+                  <span class="control-hint">Keeps screens awake during calls and meetings</span>
+                </div>
+                <input id="guard-call" type="checkbox" class="switch" />
+              </label>
+
+              <label class="switch-row">
+                <div class="switch-copy">
+                  <span class="control-label">Screen recording or capture app</span>
+                  <span class="control-hint">Pauses automatically while OBS or capture tools run</span>
+                </div>
+                <input id="guard-screenshare" type="checkbox" class="switch" />
+              </label>
+            </div>
+
+            <div class="control-group">
+              <div class="group-title">Performance, tray &amp; transitions</div>
+
+              <label class="switch-row">
+                <span class="control-label">Start with Windows</span>
+                <input id="gen-startup" type="checkbox" class="switch" />
+              </label>
+
+              <label class="switch-row">
+                <span class="control-label">Start silently in tray</span>
+                <input id="gen-minimized" type="checkbox" class="switch" />
+              </label>
+
+              <label class="switch-row">
+                <div class="switch-copy">
+                  <span id="gen-hotkey-label" class="control-label">Global shortcut (Ctrl+Shift+Alt+S)</span>
+                  <span id="gen-hotkey-warn" class="control-hint is-warn" hidden>Shortcut is in use by another app</span>
+                </div>
+                <input id="gen-hotkey" type="checkbox" class="switch" />
+              </label>
+
+              <div class="field-row">
+                <div class="field-copy">
+                  <span class="control-label">Frame rate</span>
+                  <span class="control-hint">30 FPS keeps GPU power low on OLED and laptops</span>
+                </div>
+                <div class="segmented" id="fps-seg" role="group" aria-label="Frame rate">
+                  <button type="button" class="seg-btn" data-fps="30">30 FPS</button>
+                  <button type="button" class="seg-btn" data-fps="60">60 FPS</button>
+                  <button type="button" class="seg-btn" data-fps="0">Native</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-copy">
+                  <span class="control-label">Render scale</span>
+                  <span class="control-hint">Auto uses 67% on heavy 3D shaders and 100% on 2D lines</span>
+                </div>
+                <div class="segmented" id="scale-seg" role="group" aria-label="Render scale">
+                  <button type="button" class="seg-btn" data-scale="0">Auto</button>
+                  <button type="button" class="seg-btn" data-scale="0.67">67%</button>
+                  <button type="button" class="seg-btn" data-scale="1">100%</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <span class="control-label">Transition pace</span>
+                <div class="segmented" id="fade-pace-seg" role="group" aria-label="Transition pace">
+                  <button type="button" class="seg-btn" data-pace="fast">Fast</button>
+                  <button type="button" class="seg-btn" data-pace="calm">Calm</button>
+                  <button type="button" class="seg-btn" data-pace="slow">Slow</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="tray-footnote">
+              Closing this window hides CalmSaver to the system tray with zero taskbar footprint.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

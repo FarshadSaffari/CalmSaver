@@ -1,12 +1,20 @@
 # CalmSaver
 
-> **In development.** `v0.1.0` is an early version you can build from source. Known issues are listed under [Planned for 0.1.1](#planned-for-011).
+> **In development.** `v0.1.0` is an early version. You can [download it](https://github.com/FarshadSaffari/CalmSaver/releases) or build it from source. Known issues are listed under [Planned for 0.1.1](#planned-for-011).
 
 CalmSaver is a Windows screensaver for desks with more than one monitor. Each display has its own idle timer. The screens you are not using fade to black-and-white topographic lines, and the one you are working on stays awake.
 
 CalmSaver is a project by FS Kynd, a small design practice for calm technology.
 
 ![CalmSaver settings window](docs/screenshots/settings-ui.png)
+
+## Download
+
+1. Get `CalmSaver-v0.1.0-win-x64.zip` from the [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) and unzip the whole folder.
+2. Open `CalmSaver.exe`. It lives in the system tray, next to the clock.
+3. Windows may show a blue warning, because the app is not signed. Choose **More info**, then **Run anyway**.
+
+You don't need to install .NET.
 
 ## Why it exists
 
@@ -94,7 +102,7 @@ What has been tested so far:
 
 - Windows 10 (build 19041 or later) or Windows 11
 - Microsoft Edge WebView2 Runtime (included on Windows 11)
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to build from source
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (only to build from source)
 
 ## Build, test, and run
 

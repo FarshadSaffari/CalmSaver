@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import gi
@@ -72,9 +73,6 @@ class Page:
         self.view.set_background_color(Gdk.RGBA(0, 0, 0, 1))
         settings = self.view.get_settings()
         settings.set_enable_webgl(True)
-        import os
-        if os.environ.get("CALM_POLICY") == "always":
-            settings.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ALWAYS)
         settings.set_enable_write_console_messages_to_stdout(True)
         self.view.connect("context-menu", lambda *_: True)
         self.view.connect("load-changed", self._loaded)
@@ -157,6 +155,8 @@ class Overlay:
             GtkLayerShell.set_monitor(self.window, Gdk.Display.get_default().get_monitor(display.index - 1))
         else:
             self.window.fullscreen_on_monitor(Gdk.Screen.get_default(), display.index - 1)
+        if os.environ.get("CALM_TRY") == "page-first" and not self.page.ready:
+            return
         self.window.show_all()
         self.window.get_window().set_cursor(Gdk.Cursor.new_from_name(self.window.get_display(), "none"))
         self.page.post({"type": "show", **look})
@@ -196,7 +196,11 @@ class Overlay:
             self._hide_timer = 0
 
     def _ready(self) -> None:
+        if os.environ.get("CALM_TRY") == "page-first" and self.shown:
+            self.window.show_all()
         self.page.post({"type": "show", **self._look, "fadeInMs": 0} if self.shown else {"type": "pause"})
+        if os.environ.get("CALM_TRY") == "remap" and self.shown:
+            GLib.timeout_add(300, lambda: self.window.hide() or self.window.show_all())
 
 
 def show_number(display, is_x11: bool) -> None:

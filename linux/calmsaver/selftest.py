@@ -93,6 +93,9 @@ class SelfTest:
             lit = self.screen("first-scene")
             state = self.js(app.overlays[app.displays[0].key].page, """(() => { const c = document.querySelector('canvas');
               return document.visibilityState + ' canvas ' + c.width + 'x' + c.height + ' shown ' + c.clientWidth + 'x' + c.clientHeight; })()""")
+            drawn = self.js(app.overlays[app.displays[0].key].page, """(() => { const c = document.querySelector('canvas'); const g = c.getContext('webgl2');
+              return 'lost ' + g.isContextLost() + ' program ' + !!g.getParameter(g.CURRENT_PROGRAM) + ' error ' + g.getError(); })()""")
+            state += " " + str(drawn)
             self.check(lit > 1, f"the first scene is drawn ({lit:.1f}% lit, {state})")
             return
         self._check_settings()

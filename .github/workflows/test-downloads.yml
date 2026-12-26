@@ -1,0 +1,38 @@
+name: Test downloads
+
+# Adds the Mac and Linux builds that passed their tests to the v0.1.1 release. Nothing is rebuilt.
+on:
+  push:
+    tags: [ "mac-linux-test-*" ]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAC_RUN: "51908188354"
+      LINUX_RUN: "51909074098"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The app code is the same as in the tested builds
+        run: |
+          for run in $MAC_RUN $LINUX_RUN; do
+            test "$(gh run view $run --json conclusion --jq .conclusion)" = success
+            git diff --exit-code "$(gh run view $run --json headSha --jq .headSha)" HEAD -- mac linux src LICENSE
+          done
+      - name: Publish
+        run: |
+          gh run download $MAC_RUN --name CalmSaver-macos-15 --dir mac-build
+          gh run download $LINUX_RUN --name CalmSaver-ubuntu-24.04 --dir linux-build
+          mv mac-build/mac/dist/CalmSaver-v0.1.1-mac.zip CalmSaver-v0.1.1-mac-test.zip
+          mv linux-build/linux/dist/calmsaver_0.1.1_all.deb CalmSaver-v0.1.1-linux-test.deb
+          sha256sum CalmSaver-*
+          gh release upload v0.1.1 CalmSaver-v0.1.1-mac-test.zip CalmSaver-v0.1.1-linux-test.deb
+          git show origin/main:packaging/release-notes.md > notes.md
+          gh release edit v0.1.1 --notes-file notes.md

@@ -1,0 +1,93 @@
+import AppKit
+import WebKit
+
+/// Shows one of the pages in `Web/` and speaks the message protocol the Windows version uses.
+final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKURLSchemeHandler {
+    static let webRoot = Bundle.main.resourceURL!.appendingPathComponent("Web")
+    private static let scheme = "calmsaver"
+    private static let mimeTypes = [
+        "html": "text/html", "js": "text/javascript", "css": "text/css",
+        "json": "application/json", "glsl": "text/plain",
+    ]
+
+    /// Gives the pages the `chrome.webview` object they talk to on Windows.
+    private static let bridge = """
+    (() => {
+      const listeners = [];
+      window.calmPlatform = "mac";
+      window.chrome = { webview: {
+        postMessage: (message) => webkit.messageHandlers.host.postMessage(message),
+        addEventListener: (type, listener) => { if (type === "message") listeners.push(listener); }
+      } };
+      window.calmReceive = (data) => listeners.forEach((listener) => listener({ data }));
+    })();
+    """
+
+    private(set) var webView: WKWebView!
+    private(set) var isReady = false
+    var onReady: () -> Void = {}
+    var onMessage: ([String: Any]) -> Void = { _ in }
+
+    init(path: String, frame: CGRect) {
+        super.init()
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(self, forURLScheme: Self.scheme)
+        configuration.userContentController.add(WeakHandler(self), name: "host")
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: Self.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        webView = WKWebView(frame: frame, configuration: configuration)
+        webView.navigationDelegate = self
+        webView.underPageBackgroundColor = .black
+        webView.autoresizingMask = [.width, .height]
+        webView.load(URLRequest(url: URL(string: "\(Self.scheme)://app/\(path)")!))
+    }
+
+    /// Messages sent before the page is ready are dropped. `onReady` sends the current state again.
+    func post(_ message: some Encodable) {
+        guard isReady, let data = try? JSONEncoder().encode(message) else { return }
+        webView.evaluateJavaScript("calmReceive(\(String(decoding: data, as: UTF8.self)))")
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if let body = message.body as? [String: Any] { onMessage(body) }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        isReady = true
+        onReady()
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        isReady = false
+        webView.reload()
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        action.request.url?.scheme == Self.scheme ? .allow : .cancel
+    }
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url else { return }
+        let file = Self.webRoot.appendingPathComponent(url.path).standardizedFileURL
+        let inside = file.path.hasPrefix(Self.webRoot.standardizedFileURL.path + "/")
+        let data = inside ? try? Data(contentsOf: file) : nil
+        let type = Self.mimeTypes[file.pathExtension] ?? "application/octet-stream"
+        let response = HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1",
+                                       headerFields: ["Content-Type": "\(type); charset=utf-8", "Cache-Control": "no-store"])!
+        task.didReceive(response)
+        task.didReceive(data ?? Data())
+        task.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+/// WKUserContentController keeps its handler alive, so it must not hold the page itself.
+private final class WeakHandler: NSObject, WKScriptMessageHandler {
+    private weak var target: WebPage?
+    init(_ target: WebPage) { self.target = target }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(controller, didReceive: message)
+    }
+}

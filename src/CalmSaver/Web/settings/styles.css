@@ -720,3 +720,7 @@ button, input {
   flex-wrap: wrap;
   gap: 6px 18px;
 }
+
+[hidden] {
+  display: none !important;
+}

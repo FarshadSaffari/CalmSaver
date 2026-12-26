@@ -1,0 +1,45 @@
+name: Mac
+
+on:
+  push:
+    branches: [ mac ]
+    paths: [ "mac/**", "src/CalmSaver/Web/**", ".github/workflows/mac.yml" ]
+
+defaults:
+  run:
+    shell: bash # Also fails when a command before "| tee" fails.
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ macos-15, macos-26 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: mkdir -p log && swift test --package-path mac 2>&1 | tee log/1-tests.txt
+      - name: Build the app
+        run: bash mac/build.sh 2>&1 | tee log/2-build.txt
+      - name: Run the app's self-test
+        run: |
+          mac/dist/CalmSaver.app/Contents/MacOS/CalmSaver --self-test "$PWD/self-test" > log/3-self-test.txt 2>&1 &
+          pid=$!
+          ( sleep 150; kill -9 $pid 2>/dev/null ) &
+          wait $pid
+      - name: Show the results as annotations
+        if: always()
+        run: |
+          for file in log/*.txt; do
+            text=$(grep -E "error:|warning: var|FAIL|^ok |Executed|SELF-TEST|Built|rror" "$file" | tail -70 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::notice title=$file::$text"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CalmSaver-${{ matrix.os }}
+          path: |
+            mac/dist/*.zip
+            self-test

@@ -1,0 +1,130 @@
+import AppKit
+import CalmCore
+
+/// Runs the real app with a temporary settings file: every scene, the settings page, sleeping and waking.
+final class SelfTest {
+    let delegate: AppDelegate
+    private let folder: URL
+    private var failures = 0
+
+    init(folder: String) {
+        self.folder = URL(fileURLWithPath: folder)
+        try? FileManager.default.createDirectory(at: self.folder, withIntermediateDirectories: true)
+        let settings = FileManager.default.temporaryDirectory.appendingPathComponent("calmsaver-\(UUID().uuidString)/config.json")
+        let store = ConfigStore(url: settings)
+        var config = AppConfig()
+        config.globalPaused = true // Nothing sleeps on its own until the idle test.
+        config.guards.pauseOnFullscreenApp = false
+        store.save(config)
+        delegate = AppDelegate(store: store)
+    }
+
+    func start() {
+        Task { @MainActor in
+            await run()
+            print(failures == 0 ? "SELF-TEST PASS" : "SELF-TEST FAIL: \(failures) problem(s)")
+            exit(failures == 0 ? 0 : 1)
+        }
+    }
+
+    private func check(_ ok: Bool, _ what: String) {
+        print("\(ok ? "ok  " : "FAIL") \(what)")
+        if !ok { failures += 1 }
+    }
+
+    @MainActor private func run() async {
+        await pause(2)
+        check(!delegate.displays.isEmpty, "displays: " + delegate.displays.map { "\($0.index) \($0.name) \($0.frame) \($0.refreshHz) Hz" }.joined(separator: "; "))
+        check(delegate.scenes.count == 8, "scenes: \(delegate.scenes.count)")
+
+        delegate.openSettings()
+        await pause(3)
+        let settings = delegate.settings
+        check(settings.isVisible && settings.page.isReady, "settings window is open and loaded")
+        for tab in ["display", "scene", "guards", "about"] {
+            await evaluate(settings.page, "document.querySelector('[data-tab=\(tab)]').click()")
+            await pause(0.6)
+            await save(settings.page, "settings-\(tab)")
+        }
+        let cards = await evaluate(settings.page, "document.querySelectorAll('.scene-card').length") as? Int
+        check(cards == 8, "scene cards in settings: \(cards ?? -1)")
+        let version = await evaluate(settings.page, "document.getElementById('about-version').textContent") as? String
+        check(version == AppDelegate.version, "version shown: \(version ?? "none")")
+
+        guard let display = delegate.displays.first else { return }
+        let key = display.key
+        for scene in delegate.scenes {
+            await evaluate(settings.page, "[...document.querySelectorAll('.scene-card')].find((c) => c.textContent.includes('\(scene.name)')).click()")
+            await pause(0.3)
+            check(delegate.config.monitor(key).sceneId == scene.id, "picking \(scene.name) in settings is saved")
+            delegate.preview(key)
+            await pause(1.6)
+            let lit = await save(delegate.overlays[key]?.page, "scene-\(scene.id)")
+            check(lit > 1, String(format: "%@ draws on the display (%.1f%% lit)", scene.name, lit))
+        }
+
+        guard let overlay = delegate.overlays[key], let screen = NSScreen.screens.first else { return }
+        check(overlay.isVisible && overlay.frame == screen.frame, "overlay covers the display: \(overlay.frame)")
+        check(!overlay.isKeyWindow, "overlay does not take the keyboard")
+        capture("screen-asleep")
+        await moveCursor()
+        check(!overlay.isVisible, "moving the pointer wakes the display")
+
+        // Sleep on its own after the shortest timeout, then wake again.
+        await evaluate(settings.page, "document.getElementById('btn-pause').click()")
+        await evaluate(settings.page, "(() => { const i = document.getElementById('num-timeout'); document.getElementById('unit-sec').click(); i.value = 5; i.dispatchEvent(new Event('change')); })()")
+        await pause(0.5)
+        check(delegate.config.monitor(key).timeoutSeconds == 5 && !delegate.config.globalPaused, "timeout of 5 seconds is saved")
+        await moveCursor()
+        await pause(3)
+        check(!overlay.isVisible, "still awake after 3 seconds")
+        await pause(4.5)
+        check(overlay.isVisible, "sleeps on its own after 5 seconds")
+        await moveCursor()
+        check(!overlay.isVisible, "wakes again")
+        settings.performClose(nil)
+        check(!settings.isVisible, "closing settings hides the window")
+        check(ConfigStore(url: delegate.store.url).load() == delegate.config, "settings file reads back the same")
+    }
+
+    private func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
+
+    @MainActor private func moveCursor() async {
+        let center = CGPoint(x: 300, y: 300)
+        CGWarpMouseCursorPosition(center)
+        await pause(1.2)
+        CGWarpMouseCursorPosition(CGPoint(x: center.x + 80, y: center.y + 60))
+        await pause(1)
+    }
+
+    @MainActor @discardableResult private func evaluate(_ page: WebPage, _ script: String) async -> Any? {
+        do { return try await page.webView.evaluateJavaScript("(() => { const r = (\(script)); return r === undefined ? null : r; })()") } catch {
+            check(false, "script failed: \(error.localizedDescription) in \(script.prefix(80))")
+            return nil
+        }
+    }
+
+    /// Saves a picture of the page and returns how much of it is lit, in percent.
+    @MainActor @discardableResult private func save(_ page: WebPage?, _ name: String) async -> Double {
+        guard let image = try? await page?.webView.takeSnapshot(configuration: nil),
+              let data = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: data) else { return 0 }
+        try? bitmap.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(name).png"))
+        var lit = 0, total = 0
+        for y in stride(from: 0, to: bitmap.pixelsHigh, by: 5) {
+            for x in stride(from: 0, to: bitmap.pixelsWide, by: 5) {
+                total += 1
+                if (bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB)?.brightnessComponent ?? 0) > 0.2 { lit += 1 }
+            }
+        }
+        return 100 * Double(lit) / Double(max(total, 1))
+    }
+
+    /// The real screen, if this machine allows it.
+    private func capture(_ name: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        process.arguments = ["-x", folder.appendingPathComponent("\(name).png").path]
+        try? process.run()
+        process.waitUntilExit()
+    }
+}

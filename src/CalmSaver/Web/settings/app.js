@@ -146,6 +146,13 @@ const previewOverlayEl = document.getElementById("preview-overlay");
 const engine = new TopoEngine(previewCanvas, "../scenes");
 const previewOverlay = new MinimalOverlay(previewOverlayEl, { compact: true });
 
+// The Mac app sets calmPlatform. Its own wording sits next to the Windows text in index.html.
+const isMac = window.calmPlatform === "mac";
+if (isMac) {
+  for (const el of document.querySelectorAll("[data-mac]")) el.textContent = el.dataset.mac;
+  for (const el of document.querySelectorAll("[data-mac-hidden]")) el.hidden = true;
+}
+
 let appState = null;
 let selectedKey = null;
 let updateAvailable = false;
@@ -266,7 +273,7 @@ function updateStatusChrome() {
     ? "All screensavers paused"
     : sleepingCount > 0
       ? `${sleepingCount} of ${appState.displays.length} sleeping`
-      : `${appState.displays.length} display${appState.displays.length === 1 ? "" : "s"}, running in tray`;
+      : `${appState.displays.length} display${appState.displays.length === 1 ? "" : "s"}, running in ${isMac ? "the menu bar" : "tray"}`;
   document.getElementById("global-status-text").textContent = statusText;
 
   const hotkeyLabel = appState.hotkeyLabel || "Ctrl+Shift+Alt+S";

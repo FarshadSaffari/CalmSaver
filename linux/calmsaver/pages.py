@@ -32,7 +32,8 @@ BRIDGE = """
     postMessage: (message) => webkit.messageHandlers.host.postMessage(JSON.stringify(message)),
     addEventListener: (type, listener) => { if (type === "message") listeners.push(listener); }
   } };
-  window.calmReceive = (data) => listeners.forEach((listener) => listener({ data }));
+  window.calmLog = [];
+  window.calmReceive = (data) => calmLog.push(data.type + "@" + Math.round(performance.now()) + " listeners " + listeners.length) && listeners.forEach((listener) => listener({ data }));
 })();
 """
 _context = None

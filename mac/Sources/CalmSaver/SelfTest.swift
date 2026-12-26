@@ -68,8 +68,9 @@ final class SelfTest {
             check(delegate.config.monitor(key).sceneId == scene.id, "picking \(scene.name) in settings is saved")
             delegate.preview(key)
             await pause(1.6)
-            let lit = await save(delegate.overlays[key]?.page, "scene-\(scene.id)")
-            if graphics == "none" {
+            // The page's own snapshot leaves WebGL out, so this looks at the real screen.
+            let lit = capture("scene-\(scene.id)")
+            if graphics == "none" || graphics == "unknown" {
                 print("skip \(scene.name): this machine has no WebGL2")
             } else {
                 check(lit > 1, String(format: "%@ draws on the display (%.1f%% lit)", scene.name, lit))
@@ -117,11 +118,21 @@ final class SelfTest {
         }
     }
 
-    /// Saves a picture of the page and returns how much of it is lit, in percent.
-    @discardableResult private func save(_ page: WebPage?, _ name: String) async -> Double {
+    private func save(_ page: WebPage?, _ name: String) async {
         guard let image = try? await page?.webView.takeSnapshot(configuration: nil),
-              let data = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: data) else { return 0 }
+              let data = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: data) else { return }
         try? bitmap.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+
+    /// Saves a picture of the real screen and returns how much of it is lit, in percent.
+    @discardableResult private func capture(_ name: String) -> Double {
+        let file = folder.appendingPathComponent("\(name).png")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        process.arguments = ["-x", file.path]
+        try? process.run()
+        process.waitUntilExit()
+        guard let data = try? Data(contentsOf: file), let bitmap = NSBitmapImageRep(data: data) else { return 0 }
         var lit = 0, total = 0
         for y in stride(from: 0, to: bitmap.pixelsHigh, by: 5) {
             for x in stride(from: 0, to: bitmap.pixelsWide, by: 5) {
@@ -130,14 +141,5 @@ final class SelfTest {
             }
         }
         return 100 * Double(lit) / Double(max(total, 1))
-    }
-
-    /// The real screen, if this machine allows it.
-    private func capture(_ name: String) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-        process.arguments = ["-x", folder.appendingPathComponent("\(name).png").path]
-        try? process.run()
-        process.waitUntilExit()
     }
 }

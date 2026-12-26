@@ -58,18 +58,20 @@ class SelfTest:
         page.run(f"(() => {{ const r = ({script}); return r === undefined ? null : r; }})()", done.append)
         return self._until(done)
 
-    def picture(self, page, name: str) -> float:
-        """Saves a picture of the page and returns how much of it is lit, in percent."""
+    def picture(self, page, name: str) -> None:
         done = []
         page.view.get_snapshot(WebKit2.SnapshotRegion.VISIBLE, WebKit2.SnapshotOptions.NONE, None,
                                lambda view, result: done.append(view.get_snapshot_finish(result)))
-        surface = self._until(done)
-        surface.write_to_png(str(self.folder / f"{name}.png"))
-        greens = bytes(surface.get_data())[1::4 * 7]
-        return 100 * sum(value > 50 for value in greens) / len(greens)
+        self._until(done).write_to_png(str(self.folder / f"{name}.png"))
 
-    def screen(self, name: str) -> None:
-        subprocess.run(["import", "-window", "root", str(self.folder / f"{name}.png")], check=False)
+    def screen(self, name: str) -> float:
+        """Saves a picture of the real screen and returns how much of the first display is lit, in percent."""
+        file, rect = str(self.folder / f"{name}.png"), self.app.displays[0].rect
+        subprocess.run(["import", "-window", "root", file], check=True)
+        area = f"{rect.width}x{rect.height}+{rect.x}+{rect.y}"
+        mean = subprocess.run(["convert", file, "-crop", area, "-colorspace", "Gray", "-threshold", "20%", "-format", "%[fx:100*mean]", "info:"],
+                              capture_output=True, text=True, check=True).stdout
+        return float(mean)
 
     def move(self, display, offset: int) -> None:
         subprocess.run(["xdotool", "mousemove", str(display.rect.x + 200 + offset), str(display.rect.y + 220)], check=True)
@@ -115,7 +117,7 @@ class SelfTest:
             lit = 0.0
             for _ in range(10):  # Without a graphics card, the first picture can take a few seconds.
                 self.wait(1.2)
-                lit = self.picture(app.overlays[key].page, f"scene-{scene['id']}")
+                lit = self.screen(f"scene-{scene['id']}")  # The page's own snapshot can leave WebGL out.
                 if lit > 1:
                     break
             self.check(lit > 1, f"{scene['name']} draws on the display ({lit:.1f}% lit)")

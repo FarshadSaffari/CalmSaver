@@ -31,12 +31,7 @@ jobs:
           wait $pid
       - name: Show the results as annotations
         if: always()
-        run: |
-          mkdir -p thumbnails
-          for name in settings-guards scene-shoreline screen-asleep; do
-            sips -Z 760 -s format jpeg -s formatOptions 45 "self-test/$name.png" --out "thumbnails/$name.jpg" > /dev/null || true
-          done
-          python3 .github/report.py
+        run: python3 .github/report.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

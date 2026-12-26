@@ -61,12 +61,7 @@ jobs:
           timeout 220 dbus-run-session -- calmsaver --self-test "$results" 2>&1 | tee "$GITHUB_WORKSPACE/log/4-self-test.txt"
       - name: Show the results as annotations
         if: always()
-        run: |
-          mkdir -p thumbnails
-          for name in settings-guards screen-first-asleep screen-second-in-use; do
-            convert "self-test/$name.png" -resize 900x -quality 45 "thumbnails/$name.jpg" || true
-          done
-          python3 .github/report.py
+        run: python3 .github/report.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

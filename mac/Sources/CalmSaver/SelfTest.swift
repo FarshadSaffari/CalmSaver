@@ -73,7 +73,7 @@ final class SelfTest {
             let onScreen = capture("screen-\(scene.id)")
             let lit = await drawn(delegate.overlays[key]?.page, "scene-\(scene.id)")
             print(String(format: "graphics: %@ drew %.1f%%, the screen shows %.1f%%", scene.name, lit, onScreen))
-            if graphics == "none" || graphics == "unknown" {
+            if ["none", "null", "unknown"].contains(graphics) {
                 print("skip \(scene.name): this machine has no WebGL2")
             } else {
                 check(lit > 1, String(format: "%@ draws on the display (%.1f%% lit)", scene.name, lit))

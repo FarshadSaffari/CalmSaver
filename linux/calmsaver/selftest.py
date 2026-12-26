@@ -110,8 +110,12 @@ class SelfTest:
             self.wait(0.3)
             self.check(app.config["monitors"][key]["sceneId"] == scene["id"], f"picking {scene['name']} in settings is saved")
             app.preview(key)
-            self.wait(2)
-            lit = self.picture(app.overlays[key].page, f"scene-{scene['id']}")
+            lit = 0.0
+            for _ in range(10):  # Without a graphics card, the first picture can take a few seconds.
+                self.wait(1.2)
+                lit = self.picture(app.overlays[key].page, f"scene-{scene['id']}")
+                if lit > 1:
+                    break
             self.check(lit > 1, f"{scene['name']} draws on the display ({lit:.1f}% lit)")
 
     def _check_sleep(self) -> None:

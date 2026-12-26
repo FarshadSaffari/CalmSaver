@@ -32,7 +32,7 @@ Maintainer: Farshad Saffari <283344911+FarshadSaffari@users.noreply.github.com>
 Section: x11
 Priority: optional
 Homepage: https://github.com/FarshadSaffari/CalmSaver
-Depends: python3 (>= 3.10), python3-gi, python3-xlib, gir1.2-gtk-3.0, gir1.2-webkit2-4.1
+Depends: python3 (>= 3.10), python3-gi, python3-xlib, libxss1, gir1.2-gtk-3.0, gir1.2-webkit2-4.1
 Recommends: gir1.2-ayatanaappindicator3-0.1, gir1.2-gtklayershell-0.1, pulseaudio-utils
 Description: A calm screensaver for each display
  Each display has its own idle timer. The displays you are not using fade to

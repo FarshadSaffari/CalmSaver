@@ -25,16 +25,33 @@ jobs:
         run: |
           bash linux/build-deb.sh 2>&1 | tee log/2-build.txt
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ./linux/dist/*.deb python3-gi-cairo xvfb openbox xdotool imagemagick x11-xserver-utils dbus-x11 > /dev/null
+          sudo apt-get install -y -qq ./linux/dist/*.deb python3-gi-cairo xserver-xorg-core xserver-xorg-video-dummy openbox xdotool imagemagick x11-xserver-utils dbus-x11 > /dev/null
       - name: Run the installed app on two displays
         run: |
-          cat > desktop.sh <<'SH'
-          xrandr --setmonitor left 1200/300x900/230+0+0 none; xrandr --setmonitor right 1200/300x900/230+1200+0 none
+          cat > two-displays.conf <<'CONF'
+          Section "Device"
+            Identifier "dummy"
+            Driver "dummy"
+            VideoRam 256000
+          EndSection
+          Section "Screen"
+            Identifier "screen"
+            Device "dummy"
+            DefaultDepth 24
+            SubSection "Display"
+              Depth 24
+              Virtual 2560 1024
+            EndSubSection
+          EndSection
+          CONF
+          sudo Xorg :9 -noreset -ac -config "$PWD/two-displays.conf" -logfile /tmp/xorg.log > /dev/null 2>&1 &
+          export DISPLAY=:9; sleep 4
+          { xrandr | grep -E "connected" | head -4
+            xrandr --output DUMMY0 --mode 1280x1024 --primary --output DUMMY1 --mode 1024x768 --right-of DUMMY0
+            xrandr --listmonitors; } 2>&1 | sed 's/^/Error-check: /' | tee log/3-displays.txt
           openbox & sleep 1
-          cd / && timeout 170 calmsaver --self-test "$OLDPWD/self-test"
-          SH
-          xvfb-run -a -s "-screen 0 2400x900x24 +extension RANDR +extension MIT-SCREEN-SAVER +extension GLX" \
-            dbus-run-session -- bash desktop.sh 2>&1 | tee log/3-self-test.txt
+          results="$PWD/self-test"; cd /
+          timeout 220 dbus-run-session -- calmsaver --self-test "$results" 2>&1 | tee "$GITHUB_WORKSPACE/log/4-self-test.txt"
       - name: Show the results as annotations
         if: always()
         run: python3 .github/report.py

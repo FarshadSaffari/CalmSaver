@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 import subprocess
 import time
@@ -147,6 +148,30 @@ class Desktop:
         raise NotImplementedError
 
 
+class _ScreenSaverInfo(ctypes.Structure):
+    _fields_ = [("window", ctypes.c_ulong), ("state", ctypes.c_int), ("kind", ctypes.c_int),
+                ("til_or_since", ctypes.c_ulong), ("idle", ctypes.c_ulong), ("event_mask", ctypes.c_ulong)]
+
+
+class _X11Idle:
+    """Reads the idle time through libXss, because older python3-xlib versions cannot."""
+
+    def __init__(self):
+        self._x11 = ctypes.CDLL("libX11.so.6")
+        self._xss = ctypes.CDLL("libXss.so.1")
+        self._x11.XOpenDisplay.restype = ctypes.c_void_p
+        self._x11.XDefaultRootWindow.restype = ctypes.c_ulong
+        self._x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        self._xss.XScreenSaverQueryInfo.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(_ScreenSaverInfo)]
+        self._display = self._x11.XOpenDisplay(None)
+        self._root = self._x11.XDefaultRootWindow(self._display)
+        self._info = _ScreenSaverInfo()
+
+    def read(self) -> int:
+        self._xss.XScreenSaverQueryInfo(self._display, self._root, ctypes.byref(self._info))
+        return self._info.idle
+
+
 class X11Desktop(Desktop):
     """Everything the Windows version knows: the pointer, the focused window and the window list."""
 
@@ -158,11 +183,12 @@ class X11Desktop(Desktop):
         self._root = self._x.screen().root
         self._s_key = self._x.keysym_to_keycode(XK.XK_s)
         self._action = None
+        self._idle = _X11Idle()
         self._x.set_error_handler(lambda *_: None)  # Windows can close while they are being read.
         GLib.io_add_watch(self._x.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN, self._read_events)
 
     def idle_ms(self) -> int:
-        return self._root.screensaver_query_info().idle
+        return self._idle.read()
 
     def pointer(self) -> tuple[int, int]:
         scale = self._scale()

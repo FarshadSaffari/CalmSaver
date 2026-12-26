@@ -89,15 +89,9 @@ class SelfTest:
         self.check(len(app.scenes) == 8, f"scenes: {len(app.scenes)}")
         if "--first-scene" in sys.argv:  # Only checks the very first sleep after a start.
             app.preview(app.displays[0].key)
-            self.wait(6)
+            self.wait(5)
             lit = self.screen("first-scene")
-            state = self.js(app.overlays[app.displays[0].key].page, """(() => { const c = document.querySelector('canvas');
-              return document.visibilityState + ' canvas ' + c.width + 'x' + c.height + ' shown ' + c.clientWidth + 'x' + c.clientHeight; })()""")
-            drawn = self.js(app.overlays[app.displays[0].key].page, """(() => { const c = document.querySelector('canvas'); const g = c.getContext('webgl2');
-              return 'lost ' + g.isContextLost() + ' program ' + !!g.getParameter(g.CURRENT_PROGRAM) + ' error ' + g.getError(); })()""")
-            state += " " + str(drawn) + " " + str(self.js(app.overlays[app.displays[0].key].page, """calmLog.join(', ') + ' | ' +
-              performance.getEntriesByType('resource').map((r) => r.name.split('/').pop() + ' ' + Math.round(r.startTime) + '-' + Math.round(r.responseEnd)).join(', ')"""))
-            self.check(lit > 1, f"the first scene is drawn ({lit:.1f}% lit, {state})")
+            self.check(lit > 1, f"the first scene is drawn ({lit:.1f}% lit)")
             return
         self._check_settings()
         self._check_scenes()

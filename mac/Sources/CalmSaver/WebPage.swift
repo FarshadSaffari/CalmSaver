@@ -10,16 +10,19 @@ final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
         "json": "application/json", "glsl": "text/plain",
     ]
 
-    /// Gives the pages the `chrome.webview` object they talk to on Windows.
+    /// Gives the pages the `chrome.webview` object they talk to on Windows. Messages wait until the page listens.
     private static let bridge = """
     (() => {
-      const listeners = [];
+      const listeners = [], early = [];
+      const deliver = (data) => listeners.forEach((listener) => listener({ data }));
       window.calmPlatform = "mac";
       window.chrome = { webview: {
         postMessage: (message) => webkit.messageHandlers.host.postMessage(message),
-        addEventListener: (type, listener) => { if (type === "message") listeners.push(listener); }
+        addEventListener: (type, listener) => {
+          if (type === "message") { listeners.push(listener); early.splice(0).forEach(deliver); }
+        }
       } };
-      window.calmReceive = (data) => listeners.forEach((listener) => listener({ data }));
+      window.calmReceive = (data) => { if (listeners.length) deliver(data); else early.push(data); };
     })();
     """
 

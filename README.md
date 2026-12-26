@@ -2,7 +2,7 @@
 
 > **In development.** `v0.1.1` is an early version. You can [download it](https://github.com/FarshadSaffari/CalmSaver/releases) or build it from source.
 
-CalmSaver is a Windows screensaver for desks with more than one monitor. Each display has its own idle timer. The screens you are not using fade to black-and-white topographic lines, and the one you are working on stays awake.
+CalmSaver is a screensaver for desks with more than one monitor. Each display has its own idle timer. The screens you are not using fade to black-and-white topographic lines, and the one you are working on stays awake.
 
 CalmSaver is a project by FS Kynd, a small design practice for calm technology.
 
@@ -17,6 +17,15 @@ CalmSaver is a project by FS Kynd, a small design practice for calm technology.
 You don't need to install .NET. If you prefer not to install anything, there is a zip too: unzip the whole folder and open `CalmSaver.exe`.
 
 To update, open **About** in the settings window and click **Check for updates**. If there is a newer version, it opens the download page. Quit CalmSaver from the tray, then run the new installer over the old version. Your settings stay.
+
+### Mac and Linux (test versions)
+
+The [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) also has first test versions for Mac and Linux. They pass automated tests, but nobody has tried them on a real Mac or Linux PC yet. If something does not work, please [open an issue](https://github.com/FarshadSaffari/CalmSaver/issues).
+
+- **Mac** (macOS 14 or later): `CalmSaver-v0.1.1-mac-test.zip`. macOS blocks it the first time, so read [how to install it](https://github.com/FarshadSaffari/CalmSaver/blob/mac/mac/README.md#install).
+- **Linux** (Ubuntu 22.04 or later, Debian 12 or later, Linux Mint): `CalmSaver-v0.1.1-linux-test.deb`. On Ubuntu's standard desktop, any input wakes all the screens. See [what works where](https://github.com/FarshadSaffari/CalmSaver/blob/mac/linux/README.md#what-works-where).
+
+The rest of this page is about the Windows version.
 
 ## Why it exists
 

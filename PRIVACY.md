@@ -31,6 +31,12 @@ To decide when a monitor is idle or should stay awake, CalmSaver reads the follo
 - Windows media playback status (`GlobalSystemMediaTransportControlsSessionManager`) to avoid blanking while audio or video is playing. To find the display that shows the player, CalmSaver compares the app and title of the playing media with open windows (`EnumWindows`, `GetWindowText`).
 - Windows microphone and camera active-use flags (`CapabilityAccessManager\ConsentStore`) to detect open voice or video calls without recording audio, video, or app names.
 
+## Mac and Linux test versions
+
+They follow the same rules: no account, no data collection, and one request to GitHub only when you click **Check for updates**. They use the system's own web view (WebKit) instead of WebView2. Your settings are in `~/Library/Application Support/CalmSaver/` on a Mac and in `~/.config/CalmSaver/` on Linux.
+
+To decide when a display should stay awake, they read the same kind of signals from macOS or Linux, in memory only: displays, input activity, window positions, media playback and microphone use (and camera use on a Mac).
+
 ## Contact
 
 Questions or privacy concerns can be opened as an issue on the CalmSaver GitHub repository.

@@ -11,6 +11,14 @@ Coming from 0.1.0? Quit CalmSaver from the tray first. Your settings stay.
 
 You need 64-bit Windows 10 (build 19041 or later) or Windows 11, and the Microsoft Edge WebView2 Runtime, which comes with Windows 11. You don't need to install .NET.
 
+## Mac and Linux (test versions)
+These are first test versions. They pass automated tests, but nobody has tried them on a real Mac or Linux PC yet. If something does not work, please [open an issue](https://github.com/FarshadSaffari/CalmSaver/issues).
+
+- **Mac** (macOS 14 or later): download `CalmSaver-v0.1.1-mac-test.zip`, unzip it and move CalmSaver to Applications. macOS blocks it the first time, because the app is not signed. Open **System Settings**, **Privacy & Security**, and choose **Open Anyway**.
+- **Linux** (Ubuntu 22.04 or later, Debian 12 or later, Linux Mint): download `CalmSaver-v0.1.1-linux-test.deb`, open a terminal in that folder and run `sudo apt install ./CalmSaver-v0.1.1-linux-test.deb`. On Ubuntu's standard desktop, any input wakes all the screens. Sway and Hyprland are not supported.
+
+Their source code is in the [`mac-linux-test-0.1.1`](https://github.com/FarshadSaffari/CalmSaver/tree/mac-linux-test-0.1.1) tag.
+
 ## New
 - Four more scenes: Shoreline, Low Sun, Rain on Still Water and Moon Over Water. There are eight now.
 - An installer.

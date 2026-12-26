@@ -72,6 +72,9 @@ class Page:
         self.view.set_background_color(Gdk.RGBA(0, 0, 0, 1))
         settings = self.view.get_settings()
         settings.set_enable_webgl(True)
+        import os
+        if os.environ.get("CALM_POLICY") == "always":
+            settings.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ALWAYS)
         settings.set_enable_write_console_messages_to_stdout(True)
         self.view.connect("context-menu", lambda *_: True)
         self.view.connect("load-changed", self._loaded)

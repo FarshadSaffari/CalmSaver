@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -86,6 +87,14 @@ class SelfTest:
         app = self.app
         self.check(len(app.displays) >= 1, "displays: " + "; ".join(f"{d.index} {d.key} {d.rect}" for d in app.displays))
         self.check(len(app.scenes) == 8, f"scenes: {len(app.scenes)}")
+        if "--first-scene" in sys.argv:  # Only checks the very first sleep after a start.
+            app.preview(app.displays[0].key)
+            self.wait(6)
+            lit = self.screen("first-scene")
+            state = self.js(app.overlays[app.displays[0].key].page, """(() => { const c = document.querySelector('canvas');
+              return document.visibilityState + ' canvas ' + c.width + 'x' + c.height + ' shown ' + c.clientWidth + 'x' + c.clientHeight; })()""")
+            self.check(lit > 1, f"the first scene is drawn ({lit:.1f}% lit, {state})")
+            return
         self._check_settings()
         self._check_scenes()
         if app.desktop.whole_desk:

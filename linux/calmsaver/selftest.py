@@ -11,6 +11,7 @@ from gi.repository import GLib, WebKit2
 
 from .app import App
 from .core import ConfigStore, normalize_config
+from .desktop import dbus_call
 
 
 def run(folder: str) -> int:
@@ -67,7 +68,11 @@ class SelfTest:
     def screen(self, name: str) -> float:
         """Saves a picture of the real screen and returns how much of the first display is lit, in percent."""
         file, rect = str(self.folder / f"{name}.png"), self.app.displays[0].rect
-        subprocess.run(["import", "-window", "root", file], check=True)
+        if self.app.desktop.whole_desk:  # GNOME only allows this in the test's --unsafe-mode.
+            dbus_call("org.gnome.Shell.Screenshot", "/org/gnome/Shell/Screenshot", "org.gnome.Shell.Screenshot",
+                      "Screenshot", GLib.Variant("(bbs)", (False, False, file)))
+        else:
+            subprocess.run(["import", "-window", "root", file], check=True)
         area = f"{rect.width}x{rect.height}+{rect.x}+{rect.y}"
         mean = subprocess.run(["convert", file, "-crop", area, "-colorspace", "Gray", "-threshold", "20%", "-format", "%[fx:100*mean]", "info:"],
                               capture_output=True, text=True, check=True).stdout
@@ -83,10 +88,12 @@ class SelfTest:
         self.check(len(app.scenes) == 8, f"scenes: {len(app.scenes)}")
         self._check_settings()
         self._check_scenes()
-        if len(app.displays) >= 2 and not app.desktop.whole_desk:
+        if app.desktop.whole_desk:
+            self._check_whole_desk()
+        elif len(app.displays) >= 2:
             self._check_sleep()
         else:
-            print("skip sleeping per display: it needs X11 and two displays", flush=True)
+            print("skip sleeping per display: it needs two displays", flush=True)
         app.close_settings()
         self.check(not app.window.get_visible(), "closing settings hides the window")
         self.check(ConfigStore(app.store.path).load() == app.config, "settings file reads back the same")
@@ -121,6 +128,34 @@ class SelfTest:
                 if lit > 1:
                     break
             self.check(lit > 1, f"{scene['name']} draws on the display ({lit:.1f}% lit)")
+
+    def _check_whole_desk(self) -> None:
+        app = self.app
+        remote = ("org.gnome.Mutter.RemoteDesktop", "/org/gnome/Mutter/RemoteDesktop", "org.gnome.Mutter.RemoteDesktop")
+        session = dbus_call(*remote, "CreateSession")[0]
+        control = (remote[0], session, remote[0] + ".Session")
+        dbus_call(*control, "Start")
+
+        def nudge():
+            dbus_call(*control, "NotifyPointerMotionRelative", GLib.Variant("(dd)", (40.0, 25.0)))
+            self.wait(1.2)
+
+        def asleep():
+            return [overlay.shown for overlay in app.overlays.values()]
+        nudge()
+        self.check(not any(asleep()), f"any input wakes every display: {asleep()}")
+        for display in app.displays:
+            app.config["monitors"][display.key]["timeoutSeconds"] = 5
+        app.toggle_pause()
+        self.wait(3)
+        self.check(not any(asleep()), "still awake after 3 seconds")
+        self.wait(4.5)
+        self.check(asleep() == [True] * len(app.displays), f"every display sleeps on its own after 5 seconds: {asleep()}")
+        self.wait(6)
+        self.check(all(asleep()), "and they stay asleep")
+        self.screen("screen-all-asleep")
+        nudge()
+        self.check(not any(asleep()), f"input wakes them again: {asleep()}")
 
     def _check_sleep(self) -> None:
         app, (first, second) = self.app, self.app.displays[:2]

@@ -35,8 +35,13 @@ final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
     const nextFrame = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (f) => nextFrame((t) => {
       calmFrames++; f(t);
-      const canvas = window.calmWantsPicture && calmContexts[0] && calmContexts[0].canvas;
-      if (canvas) { window.calmPicture = canvas.toDataURL("image/png"); window.calmWantsPicture = false; }
+      // Frames without drawing read as empty, so the fullest of a few frames counts.
+      const canvas = window.calmWantsPicture > 0 && calmContexts[0] && calmContexts[0].canvas;
+      if (canvas) {
+        const picture = canvas.toDataURL("image/png");
+        if (picture.length > window.calmPicture.length) window.calmPicture = picture;
+        window.calmWantsPicture--;
+      }
     });
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (...all) { const c = getContext.apply(this, all); if (this.isConnected) calmContexts.push(c); return c; };

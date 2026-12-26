@@ -81,6 +81,7 @@ final class SelfTest {
         }
 
         await describe(settings.page, "settings")
+        await compareWithPlainPicture(delegate.overlays[key]?.page)
         if let page = delegate.overlays[key]?.page { await describe(page, "overlay") }
 
         guard let overlay = delegate.overlays[key], let screen = NSScreen.screens.first else { return }
@@ -105,6 +106,24 @@ final class SelfTest {
         settings.performClose(nil)
         check(!settings.isVisible, "closing settings hides the window")
         check(ConfigStore(url: delegate.store.url).load() == delegate.config, "settings file reads back the same")
+    }
+
+    /// Shows whether this machine can put any WebGL picture on its screen, next to a normal one.
+    private func compareWithPlainPicture(_ page: WebPage?) async {
+        guard let page else { return }
+        for kind in ["2d", "webgl2", "webgl"] {
+            await evaluate(page, """
+            (() => { document.getElementById('calm-test')?.remove(); const c = document.createElement('canvas'); c.id = 'calm-test';
+              c.width = 600; c.height = 400; c.style.cssText = 'position:fixed;left:100px;top:100px;width:600px;height:400px;z-index:99';
+              const g = c.getContext('\(kind)', {}); document.body.append(c);
+              const paint = () => { if ('\(kind)' === '2d') { g.fillStyle = 'red'; g.fillRect(0, 0, 600, 400); }
+                else { g.clearColor(1, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); } if (c.isConnected) requestAnimationFrame(paint); };
+              paint(); })()
+            """)
+            await pause(1)
+            print(String(format: "graphics: plain red %@ picture, the screen shows %.1f%%", kind, capture("plain-\(kind)")))
+        }
+        await evaluate(page, "document.getElementById('calm-test').remove()")
     }
 
     private func describe(_ page: WebPage, _ name: String) async {
@@ -152,8 +171,8 @@ final class SelfTest {
     /// Reads the scene's canvas right after it was drawn, saves it and returns how much of it is lit, in percent.
     private func drawn(_ page: WebPage?, _ name: String) async -> Double {
         guard let page else { return 0 }
-        await evaluate(page, "window.calmPicture = '', window.calmWantsPicture = true")
-        await pause(0.5)
+        await evaluate(page, "window.calmPicture = '', window.calmWantsPicture = 8")
+        await pause(0.8)
         let address = await evaluate(page, "window.calmPicture") as? String ?? ""
         let data = address.split(separator: ",").last.flatMap { Data(base64Encoded: String($0)) }
         try? data?.write(to: folder.appendingPathComponent("\(name).png"))

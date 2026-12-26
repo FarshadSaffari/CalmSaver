@@ -141,4 +141,4 @@ Each scene is a folder in `src/CalmSaver/Web/scenes/<scene-id>/` with a `manifes
 
 CalmSaver connects to the internet only when you click **Check for updates**, and then it only asks GitHub for the list of releases. Your settings stay on your PC in `%APPDATA%\CalmSaver\config.json`. The windows are drawn by Microsoft Edge WebView2, which Microsoft updates separately. See [PRIVACY.md](PRIVACY.md).
 
-Copyright (C) 2026 Farshad Saffari. CalmSaver is free software under the GNU General Public License, version 3 (GPL-3.0). You can use, change and share it. If you share a changed version, you must share its source code under the same license. See [LICENSE](LICENSE). Version 0.1.0 was released under the MIT license.
+Copyright (C) 2026 Farshad Saffari. CalmSaver is free software under the GNU General Public License, version 3 (GPL-3.0). You can use, change and share it. If you share a changed version, you must share its source code under the same license. See [LICENSE](LICENSE).

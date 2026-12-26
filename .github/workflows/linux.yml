@@ -25,7 +25,7 @@ jobs:
         run: |
           bash linux/build-deb.sh 2>&1 | tee log/2-build.txt
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ./linux/dist/*.deb python3-gi-cairo xserver-xorg-core xserver-xorg-video-dummy openbox xdotool imagemagick x11-xserver-utils dbus-x11 > /dev/null
+          sudo apt-get install -y -qq ./linux/dist/*.deb python3-gi-cairo xserver-xorg-core xserver-xorg-video-dummy openbox xdotool xvfb x11-utils imagemagick x11-xserver-utils dbus-x11 > /dev/null
       - name: Run the installed app on two displays
         run: |
           cat > two-displays.conf <<'CONF'
@@ -44,11 +44,15 @@ jobs:
             EndSubSection
           EndSection
           CONF
-          sudo Xorg :9 -noreset -ac -config "$PWD/two-displays.conf" -logfile /tmp/xorg.log > /dev/null 2>&1 &
+          if [ "${{ matrix.os }}" = ubuntu-22.04 ]; then # Its dummy driver has only one output.
+            Xvfb :9 -ac +xinerama -screen 0 1280x1024x24 -screen 1 1024x768x24 > /dev/null 2>&1 &
+          else
+            sudo Xorg :9 -noreset -ac -config "$PWD/two-displays.conf" -logfile /tmp/xorg.log > /dev/null 2>&1 &
+          fi
           export DISPLAY=:9; sleep 4
-          { xrandr | grep -E "connected" | head -4
-            xrandr --output DUMMY0 --mode 1280x1024 --primary --output DUMMY1 --mode 1024x768 --right-of DUMMY0
-            xrandr --listmonitors; } 2>&1 | sed 's/^/Error-check: /' | tee log/3-displays.txt
+          { xrandr --output DUMMY1 --set CONNECTED 1
+            xrandr --output DUMMY0 --mode 1024x768 --primary --output DUMMY1 --mode 1024x768 --right-of DUMMY0
+            xrandr | head -8; xdpyinfo | grep -iE "xinerama|dimensions"; } 2>&1 | sed 's/^/Error-check: /' | tee log/3-displays.txt
           openbox & sleep 1
           results="$PWD/self-test"; cd /
           timeout 220 dbus-run-session -- calmsaver --self-test "$results" 2>&1 | tee "$GITHUB_WORKSPACE/log/4-self-test.txt"

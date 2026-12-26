@@ -98,7 +98,9 @@ jobs:
           cat > desktop.sh <<'SH'
           gnome-shell --headless --wayland --no-x11 --unsafe-mode --wayland-display calm-0 \
             --virtual-monitor 1024x768 --virtual-monitor 1024x768 > /tmp/shell.txt 2>&1 &
-          sleep 12
+          sleep 12 # GNOME starts in its overview, where windows are only thumbnails.
+          gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval 'Main.overview.hide()'
+          sleep 2
           cd / && WAYLAND_DISPLAY=calm-0 GDK_BACKEND=wayland timeout 240 calmsaver --self-test "$RESULTS"
           result=$?; tail -5 /tmp/shell.txt; exit $result
           SH

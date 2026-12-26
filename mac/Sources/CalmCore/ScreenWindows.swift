@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A window that is on screen now. Minimized windows and other Spaces are not listed.

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A display in global coordinates with the origin at the top left of the main display, as in CoreGraphics.

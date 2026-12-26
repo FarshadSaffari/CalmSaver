@@ -29,6 +29,7 @@ private struct UpdateMessage: Encodable {
     var version: String?
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
     private static let tickSeconds = 0.15
@@ -48,12 +49,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let scenes = SceneCatalog.load(from: WebPage.webRoot.appendingPathComponent("scenes"))
     private(set) var displays: [Display] = []
     private(set) var overlays: [String: OverlayPanel] = [:]
-    private(set) lazy var settings = makeSettings()
+    private(set) lazy var settings: SettingsWindow = makeSettings()
 
     private let tracker = IdleTracker()
     private let guards = Guards()
     private let input = InputWatcher()
-    private lazy var hotkey = Hotkey { [weak self] in self?.sleepIdleOrWake() }
+    private lazy var hotkey: Hotkey = Hotkey { [weak self] in self?.sleepIdleOrWake() }
     private var focusedKey: String?
     private var snapshots: [DisplaySnapshot] = []
     private var lastPushMs = 0
@@ -62,9 +63,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var identifyPanels: [IdentifyPanel] = []
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let sleepItem = NSMenuItem(title: "", action: #selector(sleepIdleOrWake), keyEquivalent: "")
-    private let pauseItem = NSMenuItem(title: "Pause all screensavers", action: #selector(togglePause), keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Open at login", action: #selector(toggleLogin), keyEquivalent: "")
+    private let sleepItem = NSMenuItem(title: "", action: #selector(AppDelegate.sleepIdleOrWake), keyEquivalent: "")
+    private let pauseItem = NSMenuItem(title: "Pause all screensavers", action: #selector(AppDelegate.togglePause), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Open at login", action: #selector(AppDelegate.toggleLogin), keyEquivalent: "")
 
     init(store: ConfigStore = ConfigStore()) {
         self.store = store
@@ -81,7 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateMenu()
         observeSystem()
 
-        let timer = Timer(timeInterval: Self.tickSeconds, repeats: true) { [weak self] _ in self?.tick() }
+        let timer = Timer(timeInterval: Self.tickSeconds, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
         RunLoop.main.add(timer, forMode: .common) // Keeps running while a menu is open.
         self.timer = timer
         if isFirstRun || !config.startMinimizedToTray { openSettings() }
@@ -144,21 +147,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func observeSystem() {
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
-        ) { [weak self] _ in self?.displaysChanged() }
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.displaysChanged() } }
 
         let system = DistributedNotificationCenter.default()
         system.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
-            guard let self else { return }
-            isLocked = true
-            tracker.wakeAll(nowMs: nowMs)
-            overlays.values.forEach { $0.hideNow() }
+            MainActor.assumeIsolated { self?.setLocked(true) }
         }
         system.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
-            guard let self else { return }
-            isLocked = false
-            tracker.wakeAll(nowMs: nowMs)
-            tick(forcePush: true)
+            MainActor.assumeIsolated { self?.setLocked(false) }
         }
+    }
+
+    private func setLocked(_ locked: Bool) {
+        isLocked = locked
+        tracker.wakeAll(nowMs: nowMs)
+        if locked { overlays.values.forEach { $0.hideNow() } } else { tick(forcePush: true) }
     }
 
     private func refreshDisplays() {
@@ -340,13 +343,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func checkForUpdates() {
+        let current = Self.version
         var request = URLRequest(url: Self.releasesAPI, timeoutInterval: 10)
         request.setValue("CalmSaver", forHTTPHeaderField: "User-Agent")
         URLSession.shared.dataTask(with: request) { data, response, _ in
             let result: UpdateMessage
             do {
                 guard let data, (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-                let newer = try Updates.newer(in: data, than: Self.version)
+                let newer = try Updates.newer(in: data, than: current)
                 result = UpdateMessage(status: newer == nil ? "current" : "available", version: newer)
             } catch {
                 result = UpdateMessage(status: "failed")
@@ -360,8 +364,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func buildMenus() {
         let menu = NSMenu()
         let open = NSMenuItem(title: "Open CalmSaver settings", action: #selector(openSettings), keyEquivalent: ",")
-        let identify = NSMenuItem(title: "Identify displays", action: #selector(identify), keyEquivalent: "")
-        for item in [open, sleepItem, pauseItem, .separator(), identify, loginItem, .separator()] {
+        let numbers = NSMenuItem(title: "Identify displays", action: #selector(identify), keyEquivalent: "")
+        for item in [open, sleepItem, pauseItem, NSMenuItem.separator(), numbers, loginItem, NSMenuItem.separator()] {
             if !item.isSeparatorItem { item.target = self }
             menu.addItem(item)
         }

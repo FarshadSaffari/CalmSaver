@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 // The same rules as src/CalmSaver/Services/IdleTracker.cs. Change both together.

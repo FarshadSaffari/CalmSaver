@@ -2,12 +2,14 @@ import AppKit
 import CalmCore
 
 /// Runs the real app with a temporary settings file: every scene, the settings page, sleeping and waking.
+@MainActor
 final class SelfTest {
     let delegate: AppDelegate
     private let folder: URL
     private var failures = 0
 
     init(folder: String) {
+        setvbuf(stdout, nil, _IOLBF, 0)
         self.folder = URL(fileURLWithPath: folder)
         try? FileManager.default.createDirectory(at: self.folder, withIntermediateDirectories: true)
         let settings = FileManager.default.temporaryDirectory.appendingPathComponent("calmsaver-\(UUID().uuidString)/config.json")
@@ -32,7 +34,7 @@ final class SelfTest {
         if !ok { failures += 1 }
     }
 
-    @MainActor private func run() async {
+    private func run() async {
         await pause(2)
         check(!delegate.displays.isEmpty, "displays: " + delegate.displays.map { "\($0.index) \($0.name) \($0.frame) \($0.refreshHz) Hz" }.joined(separator: "; "))
         check(delegate.scenes.count == 8, "scenes: \(delegate.scenes.count)")
@@ -89,7 +91,7 @@ final class SelfTest {
 
     private func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
 
-    @MainActor private func moveCursor() async {
+    private func moveCursor() async {
         let center = CGPoint(x: 300, y: 300)
         CGWarpMouseCursorPosition(center)
         await pause(1.2)
@@ -97,7 +99,7 @@ final class SelfTest {
         await pause(1)
     }
 
-    @MainActor @discardableResult private func evaluate(_ page: WebPage, _ script: String) async -> Any? {
+    @discardableResult private func evaluate(_ page: WebPage, _ script: String) async -> Any? {
         do { return try await page.webView.evaluateJavaScript("(() => { const r = (\(script)); return r === undefined ? null : r; })()") } catch {
             check(false, "script failed: \(error.localizedDescription) in \(script.prefix(80))")
             return nil
@@ -105,7 +107,7 @@ final class SelfTest {
     }
 
     /// Saves a picture of the page and returns how much of it is lit, in percent.
-    @MainActor @discardableResult private func save(_ page: WebPage?, _ name: String) async -> Double {
+    @discardableResult private func save(_ page: WebPage?, _ name: String) async -> Double {
         guard let image = try? await page?.webView.takeSnapshot(configuration: nil),
               let data = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: data) else { return 0 }
         try? bitmap.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(name).png"))

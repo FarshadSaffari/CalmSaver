@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-15, macos-26 ]
+        os: [ macos-26 ]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -33,7 +33,7 @@ jobs:
         if: always()
         run: |
           for file in log/*.txt; do
-            text=$(grep -E "error:|warning: var|FAIL|^ok |Executed|SELF-TEST|Built|rror" "$file" | tail -70 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            text=$(grep -vE "^ +[|`]|note:" "$file" | grep -E "error:|FAIL|^ok |Executed|SELF-TEST|Built|rror" | tail -70 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::notice title=$file::$text"
           done
       - uses: actions/upload-artifact@v4

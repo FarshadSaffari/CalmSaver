@@ -45,14 +45,14 @@ final class Guards {
     /// Windows of other apps, front to back. Titles are not read, because they need an extra permission.
     static func windows() -> [ScreenWindow] {
         let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
-        let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[CFString: Any]] ?? []
+        let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
         return list.compactMap { info in
-            guard let pid = info[kCGWindowOwnerPID] as? Int32, pid != ownPid,
-                  let bounds = info[kCGWindowBounds] as? NSDictionary,
-                  let frame = CGRect(dictionaryRepresentation: bounds) else { return nil }
-            return ScreenWindow(pid: pid, owner: info[kCGWindowOwnerName] as? String ?? "",
-                                layer: info[kCGWindowLayer] as? Int ?? 0,
-                                alpha: info[kCGWindowAlpha] as? Double ?? 1, frame: frame)
+            guard let pid = info[kCGWindowOwnerPID as String] as? Int32, pid != ownPid,
+                  let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
+            return ScreenWindow(pid: pid, owner: info[kCGWindowOwnerName as String] as? String ?? "",
+                                layer: info[kCGWindowLayer as String] as? Int ?? 0,
+                                alpha: info[kCGWindowAlpha as String] as? Double ?? 1, frame: frame)
         }
     }
 

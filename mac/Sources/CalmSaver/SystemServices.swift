@@ -1,6 +1,7 @@
 import AppKit
 import CalmCore
 import Carbon.HIToolbox
+import ColorSync
 import CoreGraphics
 import ServiceManagement
 

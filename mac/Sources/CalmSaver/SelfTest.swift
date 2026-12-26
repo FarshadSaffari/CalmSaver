@@ -1,5 +1,6 @@
 import AppKit
 import CalmCore
+import Metal
 
 /// Runs the real app with a temporary settings file: every scene, the settings page, sleeping and waking.
 @MainActor
@@ -53,6 +54,12 @@ final class SelfTest {
         let version = await evaluate(settings.page, "document.getElementById('about-version').textContent") as? String
         check(version == AppDelegate.version, "version shown: \(version ?? "none")")
 
+        let graphics = await evaluate(settings.page, """
+        (() => { const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return 'none';
+          const info = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); })()
+        """) as? String ?? "unknown"
+        let metal = MTLCreateSystemDefaultDevice()?.name ?? "none"
+        print("graphics: WebGL2 = \(graphics), Metal = \(metal)")
         guard let display = delegate.displays.first else { return }
         let key = display.key
         for scene in delegate.scenes {
@@ -62,7 +69,11 @@ final class SelfTest {
             delegate.preview(key)
             await pause(1.6)
             let lit = await save(delegate.overlays[key]?.page, "scene-\(scene.id)")
-            check(lit > 1, String(format: "%@ draws on the display (%.1f%% lit)", scene.name, lit))
+            if graphics == "none" {
+                print("skip \(scene.name): this machine has no WebGL2")
+            } else {
+                check(lit > 1, String(format: "%@ draws on the display (%.1f%% lit)", scene.name, lit))
+            }
         }
 
         guard let overlay = delegate.overlays[key], let screen = NSScreen.screens.first else { return }

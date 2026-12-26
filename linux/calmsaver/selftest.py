@@ -77,12 +77,14 @@ class SelfTest:
 
     def _run(self) -> None:
         app = self.app
-        self.check(len(app.displays) == 2, "displays: " + "; ".join(f"{d.index} {d.key} {d.rect}" for d in app.displays))
+        self.check(len(app.displays) >= 1, "displays: " + "; ".join(f"{d.index} {d.key} {d.rect}" for d in app.displays))
         self.check(len(app.scenes) == 8, f"scenes: {len(app.scenes)}")
         self._check_settings()
         self._check_scenes()
-        if not app.desktop.whole_desk:
+        if len(app.displays) >= 2 and not app.desktop.whole_desk:
             self._check_sleep()
+        else:
+            print("skip sleeping per display: it needs X11 and two displays", flush=True)
         app.close_settings()
         self.check(not app.window.get_visible(), "closing settings hides the window")
         self.check(ConfigStore(app.store.path).load() == app.config, "settings file reads back the same")

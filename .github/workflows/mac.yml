@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-26, macos-26-intel, macos-15-intel ]
+        os: [ macos-26, macos-15, macos-26-intel ]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -31,7 +31,12 @@ jobs:
           wait $pid
       - name: Show the results as annotations
         if: always()
-        run: python3 .github/report.py
+        run: |
+          mkdir -p thumbnails
+          for name in settings-guards scene-shoreline screen-asleep; do
+            sips -Z 760 -s format jpeg -s formatOptions 45 "self-test/$name.png" --out "thumbnails/$name.jpg" > /dev/null || true
+          done
+          python3 .github/report.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

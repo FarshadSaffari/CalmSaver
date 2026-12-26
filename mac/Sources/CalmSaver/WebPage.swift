@@ -33,7 +33,11 @@ final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
     addEventListener("unhandledrejection", (e) => calmProblems.push("rejected: " + e.reason));
     addEventListener("securitypolicyviolation", (e) => calmProblems.push("blocked: " + e.violatedDirective + " " + e.blockedURI));
     const nextFrame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (f) => nextFrame((t) => { calmFrames++; f(t); });
+    window.requestAnimationFrame = (f) => nextFrame((t) => {
+      calmFrames++; f(t);
+      const canvas = window.calmWantsPicture && calmContexts[0] && calmContexts[0].canvas;
+      if (canvas) { window.calmPicture = canvas.toDataURL("image/png"); window.calmWantsPicture = false; }
+    });
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (...all) { const c = getContext.apply(this, all); if (this.isConnected) calmContexts.push(c); return c; };
     """

@@ -69,8 +69,10 @@ final class SelfTest {
             check(delegate.config.monitor(key).sceneId == scene.id, "picking \(scene.name) in settings is saved")
             delegate.preview(key)
             await pause(1.6)
-            // The page's own snapshot leaves WebGL out, so this looks at the real screen.
-            let lit = capture("scene-\(scene.id)")
+            // Virtual Macs show WebGL as black on screen, so this reads what the scene drew. Real Macs show both.
+            let onScreen = capture("screen-\(scene.id)")
+            let lit = await drawn(delegate.overlays[key]?.page, "scene-\(scene.id)")
+            print(String(format: "graphics: %@ drew %.1f%%, the screen shows %.1f%%", scene.name, lit, onScreen))
             if graphics == "none" || graphics == "unknown" {
                 print("skip \(scene.name): this machine has no WebGL2")
             } else {
@@ -144,7 +146,22 @@ final class SelfTest {
         process.arguments = ["-x", file.path]
         try? process.run()
         process.waitUntilExit()
-        guard let data = try? Data(contentsOf: file), let bitmap = NSBitmapImageRep(data: data) else { return 0 }
+        return lit(try? Data(contentsOf: file))
+    }
+
+    /// Reads the scene's canvas right after it was drawn, saves it and returns how much of it is lit, in percent.
+    private func drawn(_ page: WebPage?, _ name: String) async -> Double {
+        guard let page else { return 0 }
+        await evaluate(page, "window.calmPicture = '', window.calmWantsPicture = true")
+        await pause(0.5)
+        let address = await evaluate(page, "window.calmPicture") as? String ?? ""
+        let data = address.split(separator: ",").last.flatMap { Data(base64Encoded: String($0)) }
+        try? data?.write(to: folder.appendingPathComponent("\(name).png"))
+        return lit(data)
+    }
+
+    private func lit(_ picture: Data?) -> Double {
+        guard let picture, let bitmap = NSBitmapImageRep(data: picture) else { return 0 }
         var lit = 0, total = 0
         for y in stride(from: 0, to: bitmap.pixelsHigh, by: 5) {
             for x in stride(from: 0, to: bitmap.pixelsWide, by: 5) {

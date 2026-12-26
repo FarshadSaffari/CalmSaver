@@ -146,11 +146,11 @@ const previewOverlayEl = document.getElementById("preview-overlay");
 const engine = new TopoEngine(previewCanvas, "../scenes");
 const previewOverlay = new MinimalOverlay(previewOverlayEl, { compact: true });
 
-// The Mac app sets calmPlatform. Its own wording sits next to the Windows text in index.html.
-const isMac = window.calmPlatform === "mac";
-if (isMac) {
-  for (const el of document.querySelectorAll("[data-mac]")) el.textContent = el.dataset.mac;
-  for (const el of document.querySelectorAll("[data-mac-hidden]")) el.hidden = true;
+// The Mac and Linux apps set calmPlatform. Their wording sits next to the Windows text in index.html.
+const platform = window.calmPlatform || "windows";
+if (platform !== "windows") {
+  for (const el of document.querySelectorAll(`[data-${platform}]`)) el.textContent = el.dataset[platform];
+  for (const el of document.querySelectorAll("[data-windows-only]")) el.hidden = true;
 }
 
 let appState = null;
@@ -214,6 +214,7 @@ function renderAll() {
   if (!mon) return;
   selectedKey = getKey(mon);
   document.getElementById("about-version").textContent = appState.version;
+  if (appState.notice) document.getElementById("mon-enabled-hint").textContent = appState.notice;
 
   const monCfg = getMonitorConfig(selectedKey);
   updateStatusChrome();
@@ -273,7 +274,7 @@ function updateStatusChrome() {
     ? "All screensavers paused"
     : sleepingCount > 0
       ? `${sleepingCount} of ${appState.displays.length} sleeping`
-      : `${appState.displays.length} display${appState.displays.length === 1 ? "" : "s"}, running in ${isMac ? "the menu bar" : "tray"}`;
+      : `${appState.displays.length} display${appState.displays.length === 1 ? "" : "s"}, running in ${platform === "mac" ? "the menu bar" : "tray"}`;
   document.getElementById("global-status-text").textContent = statusText;
 
   const hotkeyLabel = appState.hotkeyLabel || "Ctrl+Shift+Alt+S";

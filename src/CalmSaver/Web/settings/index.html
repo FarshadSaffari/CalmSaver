@@ -77,7 +77,7 @@
               <label class="switch-row">
                 <div class="switch-copy">
                   <span class="control-label">Enable screensaver on this display</span>
-                  <span class="control-hint">Sleeps independently when cursor and focus stay elsewhere</span>
+                  <span id="mon-enabled-hint" class="control-hint">Sleeps independently when cursor and focus stay elsewhere</span>
                 </div>
                 <input id="chk-mon-enabled" type="checkbox" class="switch" />
               </label>
@@ -179,7 +179,7 @@
                 <input id="guard-media" type="checkbox" class="switch" />
               </label>
 
-              <label class="switch-row" data-mac-hidden>
+              <label class="switch-row" data-windows-only>
                 <div class="switch-copy">
                   <span class="control-label">Presentation or D3D fullscreen</span>
                   <span class="control-hint">Respects Windows presentation and quiet state</span>
@@ -189,7 +189,7 @@
 
               <label class="switch-row">
                 <div class="switch-copy">
-                  <span class="control-label">Microphone or camera is in use</span>
+                  <span class="control-label" data-linux="Microphone is in use">Microphone or camera is in use</span>
                   <span class="control-hint">Keeps screens awake during calls and meetings</span>
                 </div>
                 <input id="guard-call" type="checkbox" class="switch" />
@@ -208,7 +208,7 @@
               <div class="group-title" data-mac="Performance, startup &amp; transitions">Performance, tray &amp; transitions</div>
 
               <label class="switch-row">
-                <span class="control-label" data-mac="Open at login">Start with Windows</span>
+                <span class="control-label" data-mac="Open at login" data-linux="Open at login">Start with Windows</span>
                 <input id="gen-startup" type="checkbox" class="switch" />
               </label>
 
@@ -259,7 +259,7 @@
               </div>
             </div>
 
-            <p class="tray-footnote" data-mac="Closing this window hides CalmSaver. It keeps running in the menu bar.">
+            <p class="tray-footnote" data-mac="Closing this window hides CalmSaver. It keeps running in the menu bar." data-linux="Closing this window hides CalmSaver. It keeps running in the tray.">
               Closing this window hides CalmSaver to the system tray with zero taskbar footprint.
             </p>
           </div>
@@ -289,7 +289,7 @@
                 Designed by Farshad Saffari for FS Kynd, a small design practice for calm technology.
                 The code was written with Claude and Antigravity.
               </p>
-              <p class="about-text" data-mac="Built with Swift and WebKit. Free and open source, GPL-3.0 license, without any warranty.">
+              <p class="about-text" data-mac="Built with Swift and WebKit. Free and open source, GPL-3.0 license, without any warranty." data-linux="Built with Python, GTK and WebKitGTK. Free and open source, GPL-3.0 license, without any warranty.">
                 Built with Microsoft .NET and Microsoft Edge WebView2. Free and open source, GPL-3.0 license, without any warranty.
               </p>
               <div class="about-links">

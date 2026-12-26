@@ -1,0 +1,139 @@
+"""Runs the real app with a temporary settings file on a test desktop: scenes, settings, sleeping and waking."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+from gi.repository import GLib, WebKit2
+
+from .app import App
+from .core import ConfigStore, normalize_config
+
+
+def run(folder: str) -> int:
+    test = SelfTest(Path(folder))
+    test.app.run([])
+    print("SELF-TEST PASS" if not test.failures else f"SELF-TEST FAIL: {test.failures} problem(s)", flush=True)
+    return 1 if test.failures else 0
+
+
+class SelfTest:
+    def __init__(self, folder: Path):
+        folder.mkdir(parents=True, exist_ok=True)
+        self.folder = folder
+        self.failures = 0
+        self._loop = GLib.MainContext.default()
+        store = ConfigStore(Path(tempfile.mkdtemp()) / "config.json")
+        store.save(normalize_config({"globalPaused": True, "guards": {"pauseOnActiveCall": False}}))
+        self.app = App(store, "com.farshad_saffari.CalmSaverTest")
+        GLib.timeout_add(1500, self._start)
+
+    def _start(self) -> bool:
+        try:
+            self._run()
+        except Exception as error:  # A crash is a failed test, not a hanging one.
+            self.check(False, f"crashed: {type(error).__name__}: {error}")
+        self.app.quit()
+        return False
+
+    def check(self, ok: bool, what: str) -> None:
+        print(f"{'ok  ' if ok else 'FAIL'} {what}", flush=True)
+        self.failures += not ok
+
+    def _until(self, done: list):
+        while not done:
+            self._loop.iteration(True)
+        return done[0]
+
+    def wait(self, seconds: float) -> None:
+        done = []
+        GLib.timeout_add(int(seconds * 1000), lambda: bool(done.append(True)))
+        self._until(done)
+
+    def js(self, page, script: str):
+        done = []
+        page.run(f"(() => {{ const r = ({script}); return r === undefined ? null : r; }})()", done.append)
+        return self._until(done)
+
+    def picture(self, page, name: str) -> float:
+        """Saves a picture of the page and returns how much of it is lit, in percent."""
+        done = []
+        page.view.get_snapshot(WebKit2.SnapshotRegion.VISIBLE, WebKit2.SnapshotOptions.NONE, None,
+                               lambda view, result: done.append(view.get_snapshot_finish(result)))
+        surface = self._until(done)
+        surface.write_to_png(str(self.folder / f"{name}.png"))
+        greens = bytes(surface.get_data())[1::4 * 7]
+        return 100 * sum(value > 50 for value in greens) / len(greens)
+
+    def screen(self, name: str) -> None:
+        subprocess.run(["import", "-window", "root", str(self.folder / f"{name}.png")], check=False)
+
+    def move(self, display, offset: int) -> None:
+        subprocess.run(["xdotool", "mousemove", str(display.rect.x + 200 + offset), str(display.rect.y + 220)], check=True)
+        self.wait(0.7)
+
+    def _run(self) -> None:
+        app = self.app
+        self.check(len(app.displays) == 2, "displays: " + "; ".join(f"{d.index} {d.key} {d.rect}" for d in app.displays))
+        self.check(len(app.scenes) == 8, f"scenes: {len(app.scenes)}")
+        self._check_settings()
+        self._check_scenes()
+        if not app.desktop.whole_desk:
+            self._check_sleep()
+        app.close_settings()
+        self.check(not app.window.get_visible(), "closing settings hides the window")
+        self.check(ConfigStore(app.store.path).load() == app.config, "settings file reads back the same")
+
+    def _check_settings(self) -> None:
+        app = self.app
+        app.open_settings()
+        self.wait(3)
+        page = app.page
+        self.check(page.ready, f"settings page loaded, desktop: {type(app.desktop).__name__}")
+        for tab in ("display", "scene", "guards", "about"):
+            self.js(page, f"document.querySelector('[data-tab={tab}]').click()")
+            self.wait(0.6)
+            self.picture(page, f"settings-{tab}")
+        cards = self.js(page, "document.querySelectorAll('.scene-card').length")
+        self.check(cards == 8, f"scene cards in settings: {cards}")
+        version = self.js(page, "document.getElementById('about-version').textContent")
+        self.check(version == app.version, f"version shown: {version}")
+
+    def _check_scenes(self) -> None:
+        app, key = self.app, self.app.displays[0].key
+        for scene in app.scenes:
+            name = json.dumps(scene["name"])
+            self.js(app.page, f"[...document.querySelectorAll('.scene-card')].find((c) => c.textContent.includes({name})).click()")
+            self.wait(0.3)
+            self.check(app.config["monitors"][key]["sceneId"] == scene["id"], f"picking {scene['name']} in settings is saved")
+            app.preview(key)
+            self.wait(2)
+            lit = self.picture(app.overlays[key].page, f"scene-{scene['id']}")
+            self.check(lit > 1, f"{scene['name']} draws on the display ({lit:.1f}% lit)")
+
+    def _check_sleep(self) -> None:
+        app, (first, second) = self.app, self.app.displays[:2]
+        asleep = lambda display: display.key in app.overlays and app.overlays[display.key].shown
+        self.screen("screen-first-asleep")
+        self.move(first, 0)
+        self.move(first, 60)
+        self.check(not asleep(first), "moving the pointer wakes the display")
+
+        for display in (first, second):
+            app.config["monitors"][display.key]["timeoutSeconds"] = 5
+        app.toggle_pause()
+        for step in range(10):
+            self.move(second, step % 2 * 40)
+        self.check(asleep(first) and not asleep(second), "the unused display sleeps while the other one is in use")
+        self.screen("screen-second-in-use")
+        self.wait(6.5)
+        self.check(asleep(second), "the second display sleeps on its own too")
+        self.move(second, 90)
+        self.move(second, 150)
+        self.check(not asleep(second) and asleep(first), "the pointer wakes only the display it is on")
+        subprocess.run(["xdotool", "key", "ctrl+shift+alt+s"], check=True)
+        self.wait(1)
+        self.check(not asleep(first), f"the shortcut wakes everything (registered: {app.desktop.hotkey_registered})")

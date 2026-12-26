@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-26 ]
+        os: [ macos-26, macos-26-intel, macos-15-intel ]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -31,15 +31,7 @@ jobs:
           wait $pid
       - name: Show the results as annotations
         if: always()
-        run: |
-          python3 - <<'PY'
-          import pathlib, re
-          keep = re.compile(r"error:|FAIL|^ok |Executed \d|SELF-TEST|^Built|XCTAssert|fatal|rash")
-          for file in sorted(pathlib.Path("log").glob("*.txt")):
-              lines = [l for l in file.read_text(errors="replace").splitlines() if keep.search(l) and not re.match(r"\s*\d*\s*\|", l)]
-              text = "\n".join(dict.fromkeys(lines)) or file.read_text(errors="replace")[-1500:]
-              print(f"::notice title={file.name}::" + text[-9000:].replace("%", "%25").replace("\n", "%0A"))
-          PY
+        run: python3 .github/report.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -47,3 +39,4 @@ jobs:
           path: |
             mac/dist/*.zip
             self-test
+            log

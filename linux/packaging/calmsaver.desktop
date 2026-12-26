@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CalmSaver
+Comment=A calm screensaver for each display
+Exec=calmsaver
+Icon=calmsaver
+Terminal=false
+Categories=Utility;
+Keywords=screensaver;monitor;display;oled;

@@ -11,6 +11,7 @@ final class SelfTest {
 
     init(folder: String) {
         setvbuf(stdout, nil, _IOLBF, 0)
+        WebPage.recordsProblems = true
         self.folder = URL(fileURLWithPath: folder)
         try? FileManager.default.createDirectory(at: self.folder, withIntermediateDirectories: true)
         let settings = FileManager.default.temporaryDirectory.appendingPathComponent("calmsaver-\(UUID().uuidString)/config.json")
@@ -77,6 +78,9 @@ final class SelfTest {
             }
         }
 
+        await describe(settings.page, "settings")
+        if let page = delegate.overlays[key]?.page { await describe(page, "overlay") }
+
         guard let overlay = delegate.overlays[key], let screen = NSScreen.screens.first else { return }
         check(overlay.isVisible && overlay.frame == screen.frame, "overlay covers the display: \(overlay.frame)")
         check(!overlay.isKeyWindow, "overlay does not take the keyboard")
@@ -99,6 +103,14 @@ final class SelfTest {
         settings.performClose(nil)
         check(!settings.isVisible, "closing settings hides the window")
         check(ConfigStore(url: delegate.store.url).load() == delegate.config, "settings file reads back the same")
+    }
+
+    private func describe(_ page: WebPage, _ name: String) async {
+        let state = await evaluate(page, """
+        JSON.stringify({ visible: document.visibilityState, frames: calmFrames, problems: calmProblems.slice(0, 6),
+          contexts: calmContexts.map((gl) => gl && ({ lost: gl.isContextLost(), error: gl.getError(), program: !!gl.getParameter(gl.CURRENT_PROGRAM), size: [gl.canvas.width, gl.canvas.height, gl.canvas.clientWidth, gl.canvas.clientHeight] })) })
+        """) as? String
+        print("graphics: \(name) page \(state ?? "gave no answer")")
     }
 
     private func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }

@@ -23,6 +23,21 @@ final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
     })();
     """
 
+    /// The self-test sets this to see page errors and drawing.
+    static var recordsProblems = false
+    private static let recorder = """
+    window.calmProblems = []; window.calmFrames = 0; window.calmContexts = [];
+    const showError = console.error;
+    console.error = (...all) => { calmProblems.push(all.map(String).join(" ")); showError(...all); };
+    addEventListener("error", (e) => calmProblems.push("error: " + e.message));
+    addEventListener("unhandledrejection", (e) => calmProblems.push("rejected: " + e.reason));
+    addEventListener("securitypolicyviolation", (e) => calmProblems.push("blocked: " + e.violatedDirective + " " + e.blockedURI));
+    const nextFrame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => nextFrame((t) => { calmFrames++; f(t); });
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (...all) { const c = getContext.apply(this, all); if (this.isConnected) calmContexts.push(c); return c; };
+    """
+
     private(set) var webView: WKWebView!
     private(set) var isReady = false
     var onReady: () -> Void = {}
@@ -35,6 +50,10 @@ final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
         configuration.userContentController.add(WeakHandler(self), name: "host")
         configuration.userContentController.addUserScript(
             WKUserScript(source: Self.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if Self.recordsProblems {
+            configuration.userContentController.addUserScript(
+                WKUserScript(source: Self.recorder, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         webView = WKWebView(frame: frame, configuration: configuration)
         webView.navigationDelegate = self
         webView.underPageBackgroundColor = .black

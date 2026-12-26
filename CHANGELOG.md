@@ -14,7 +14,7 @@ All notable changes to CalmSaver are documented in this file.
 
 ### Changed
 
-- License changed from MIT to GPL-3.0. Version 0.1.0 stays under MIT.
+- License changed from MIT to GPL-3.0.
 - Playing media keeps only the display that shows the player awake. A minimized or covered player keeps none. Before, any playing media kept every display awake.
 - Moved from .NET 8, which no longer gets security updates, to .NET 10.
 

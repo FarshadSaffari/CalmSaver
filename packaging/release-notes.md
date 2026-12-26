@@ -18,7 +18,7 @@ You need 64-bit Windows 10 (build 19041 or later) or Windows 11, and the Microso
 
 ## Changed
 - Music or video keeps only the screen that shows the player awake. A minimized or covered player no longer blocks the other screens.
-- CalmSaver is now under the GPL-3.0 license. Version 0.1.0 stays under MIT.
+- CalmSaver is now under the GPL-3.0 license.
 
 ## Fixed
 - Screens no longer stay black after the graphics crash several times.

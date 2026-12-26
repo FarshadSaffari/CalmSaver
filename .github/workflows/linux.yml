@@ -50,9 +50,12 @@ jobs:
             sudo Xorg :9 -noreset -ac -config "$PWD/two-displays.conf" -logfile /tmp/xorg.log > /dev/null 2>&1 &
           fi
           export DISPLAY=:9; sleep 4
-          { xrandr --output DUMMY1 --set CONNECTED 1
-            xrandr --output DUMMY0 --mode 1024x768 --primary --output DUMMY1 --mode 1024x768 --right-of DUMMY0
-            xrandr | head -8; xdpyinfo | grep -iE "xinerama|dimensions"; } 2>&1 | sed 's/^/Error-check: /' | tee log/3-displays.txt
+          { if [ "${{ matrix.os }}" != ubuntu-22.04 ]; then
+              xrandr --addmode DUMMY1 1024x768
+              xrandr --output DUMMY0 --mode 1024x768 --primary --output DUMMY1 --mode 1024x768 --right-of DUMMY0
+              xrandr | grep DUMMY[01]
+            fi
+            xdpyinfo -ext XINERAMA | grep -iE "head|dimensions" || true; } 2>&1 | sed 's/^/Error-check: /' | tee log/3-displays.txt
           openbox & sleep 1
           results="$PWD/self-test"; cd /
           timeout 220 dbus-run-session -- calmsaver --self-test "$results" 2>&1 | tee "$GITHUB_WORKSPACE/log/4-self-test.txt"

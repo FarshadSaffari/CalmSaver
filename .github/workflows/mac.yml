@@ -32,10 +32,14 @@ jobs:
       - name: Show the results as annotations
         if: always()
         run: |
-          for file in log/*.txt; do
-            text=$(grep -vE "^ +[|`]|note:" "$file" | grep -E "error:|FAIL|^ok |Executed|SELF-TEST|Built|rror" | tail -70 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-            echo "::notice title=$file::$text"
-          done
+          python3 - <<'PY'
+          import pathlib, re
+          keep = re.compile(r"error:|FAIL|^ok |Executed \d|SELF-TEST|^Built|XCTAssert|fatal|rash")
+          for file in sorted(pathlib.Path("log").glob("*.txt")):
+              lines = [l for l in file.read_text(errors="replace").splitlines() if keep.search(l) and not re.match(r"\s*\d*\s*\|", l)]
+              text = "\n".join(dict.fromkeys(lines)) or file.read_text(errors="replace")[-1500:]
+              print(f"::notice title={file.name}::" + text[-9000:].replace("%", "%25").replace("\n", "%0A"))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

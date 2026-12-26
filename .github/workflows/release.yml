@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.1 to build the zip and publish it as a pre-release.
+# Push a tag like v0.1.1 to build the installer and the zip and publish them as a pre-release.
 on:
   push:
     tags: [ "v*" ]
@@ -17,7 +17,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "10.0.x"
+
+      - name: Check that the tag matches the app version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/CalmSaver/CalmSaver.csproj)).Project.PropertyGroup.Version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME does not match version $version" }
 
       - name: Test
         run: dotnet test CalmSaver.sln -c Release
@@ -41,10 +47,16 @@ jobs:
           $p = Start-Process "out/$env:NAME/CalmSaver.exe" -ArgumentList '--self-test' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Self-test failed with code $($p.ExitCode)" }
 
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\installer.iss "/DSourceDir=$PWD\out\$env:NAME" "/O$PWD"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           Compress-Archive -Path "out/$env:NAME" -DestinationPath "$env:NAME.zip"
-          gh release create $env:GITHUB_REF_NAME "$env:NAME.zip" --title "CalmSaver $env:GITHUB_REF_NAME" --notes-file packaging/release-notes.md --prerelease --verify-tag
+          gh release create $env:GITHUB_REF_NAME "$env:NAME-setup.exe" "$env:NAME.zip" --title "CalmSaver $env:GITHUB_REF_NAME" --notes-file packaging/release-notes.md --prerelease --verify-tag

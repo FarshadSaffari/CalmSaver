@@ -31,7 +31,10 @@ internal static class WebViewEnvironmentHost
 
             _environment = await CoreWebView2Environment.CreateAsync(
                 browserExecutableFolder: null,
-                userDataFolder: userDataDir);
+                userDataFolder: userDataDir,
+                // Chromium blocks WebGL for a site after repeated GPU crashes, which would leave overlays black
+                // until restart. Only the bundled local pages run here, so that block is not needed.
+                options: new CoreWebView2EnvironmentOptions("--disable-domain-blocking-for-3d-apis"));
             return _environment;
         }
         finally

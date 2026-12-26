@@ -5,7 +5,7 @@ Contributions, new monochrome scenes, and multi-monitor test reports are welcome
 ## Prerequisites
 
 - Windows 10 (19041+) or Windows 11
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - Microsoft Edge WebView2 Runtime (pre-installed on Windows 11)
 
 ## Development workflow
@@ -15,7 +15,7 @@ Build and run tests from the repository root:
 ```powershell
 dotnet build CalmSaver.sln -c Release
 dotnet test CalmSaver.sln -c Release --no-build
-.\src\CalmSaver\bin\Release\net8.0-windows10.0.19041.0\CalmSaver.exe --self-test
+.\src\CalmSaver\bin\Release\net10.0-windows10.0.19041.0\CalmSaver.exe --self-test
 ```
 
 To preview shader or UI changes quickly in any WebGL2 browser without rebuilding C#:
@@ -60,7 +60,8 @@ Create a folder under `src/CalmSaver/Web/scenes/<scene-id>/` containing `manifes
 
 ## Pull request guidelines
 
+- Contributions are released under GPL-3.0, the license of this project.
 - Keep system-tray lifecycle intact (`ShowInTaskbar = false` on overlays and hidden settings).
 - Keep overlay windows non-activating (`WS_EX_NOACTIVATE`) so sleeping one display never steals focus from another.
-- Never add telemetry, outbound network calls, or hard-coded local paths.
+- Never add telemetry, automatic network calls, or hard-coded local paths. The update check runs only when the user clicks it.
 - Run `dotnet test CalmSaver.sln -c Release` and verify shaders compile with zero browser console errors before opening a PR.

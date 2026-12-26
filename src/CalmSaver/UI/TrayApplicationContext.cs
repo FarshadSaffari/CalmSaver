@@ -596,6 +596,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             config = _config,
             scenes = _scenes,
             configPath = _configService.ConfigPath,
+            version = UpdateService.CurrentVersion.ToString(),
             hotkeyRegistered = _hotkeyService.IsRegistered,
             hotkeyLabel = HotkeyService.ShortcutLabel
         };

@@ -59,6 +59,7 @@
           <button class="tab is-active" type="button" role="tab" data-tab="display" aria-selected="true">Display</button>
           <button class="tab" type="button" role="tab" data-tab="scene" aria-selected="false">Scene</button>
           <button class="tab" type="button" role="tab" data-tab="guards" aria-selected="false">Guards &amp; app</button>
+          <button class="tab" type="button" role="tab" data-tab="about" aria-selected="false">About</button>
         </nav>
 
         <div class="tab-panels">
@@ -172,8 +173,8 @@
 
               <label class="switch-row">
                 <div class="switch-copy">
-                  <span class="control-label">Video or media is playing</span>
-                  <span class="control-hint">Detects active Windows media sessions</span>
+                  <span class="control-label">Video or media is playing on that display</span>
+                  <span class="control-hint">A minimized or covered player keeps no display awake</span>
                 </div>
                 <input id="guard-media" type="checkbox" class="switch" />
               </label>
@@ -261,6 +262,43 @@
             <p class="tray-footnote">
               Closing this window hides CalmSaver to the system tray with zero taskbar footprint.
             </p>
+          </div>
+
+          <!-- About tab -->
+          <div id="panel-about" class="tab-panel" role="tabpanel">
+            <div class="selected-banner">
+              <div>
+                <h2 class="panel-heading">CalmSaver</h2>
+                <p class="panel-sub">Version <span id="about-version">0.0.0</span>, in development</p>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="field-row">
+                <div class="field-copy">
+                  <span class="control-label">Updates</span>
+                  <span id="update-status" class="control-hint" role="status">Asks GitHub only when you click</span>
+                </div>
+                <button id="btn-check-updates" type="button" class="btn btn-ghost">Check for updates</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="group-title">Credits</div>
+              <p class="about-text">
+                Designed by Farshad Saffari for FS Kynd, a small design practice for calm technology.
+                The code was written with Claude and Antigravity.
+              </p>
+              <p class="about-text">
+                Built with Microsoft .NET and Microsoft Edge WebView2. Free and open source, GPL-3.0 license, without any warranty.
+              </p>
+              <div class="about-links">
+                <button type="button" class="btn-link" data-link="website">farshad-saffari.com</button>
+                <button type="button" class="btn-link" data-link="about">About Farshad</button>
+                <button type="button" class="btn-link" data-link="project">About this project</button>
+                <button type="button" class="btn-link" data-link="source">Source code on GitHub</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>

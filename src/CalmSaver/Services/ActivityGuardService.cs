@@ -37,7 +37,7 @@ public sealed class ActivityGuardService
 
     private DateTime _lastMediaCheckUtc = DateTime.MinValue;
     private int _mediaCheckInFlight;
-    private volatile bool _isMediaPlaying;
+    private volatile IReadOnlyList<MediaSession> _playingMedia = [];
 
     public void InvalidateCache()
     {
@@ -83,10 +83,13 @@ public sealed class ActivityGuardService
         if (guards.PauseOnMediaPlaying)
         {
             TriggerMediaCheckIfDue();
-            if (_isMediaPlaying)
+            var playing = _playingMedia;
+            if (playing.Count > 0)
             {
-                SetAll(result, "Media playing");
-                return result;
+                foreach (var monitorKey in MediaWindowMatcher.FindMonitors(playing, MediaWindowMatcher.SnapshotWindows(displays)))
+                {
+                    result[monitorKey] = "Media playing";
+                }
             }
         }
 
@@ -189,27 +192,38 @@ public sealed class ActivityGuardService
             {
                 var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
                 var sessions = manager.GetSessions();
-                bool playing = false;
+                var playing = new List<MediaSession>();
                 foreach (var session in sessions)
                 {
                     var info = session.GetPlaybackInfo();
                     if (info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
                     {
-                        playing = true;
-                        break;
+                        playing.Add(new MediaSession(session.SourceAppUserModelId ?? "", await GetMediaTitleAsync(session)));
                     }
                 }
-                _isMediaPlaying = playing;
+                _playingMedia = playing;
             }
             catch
             {
-                _isMediaPlaying = false;
+                _playingMedia = [];
             }
             finally
             {
                 Interlocked.Exchange(ref _mediaCheckInFlight, 0);
             }
         });
+    }
+
+    private static async Task<string> GetMediaTitleAsync(GlobalSystemMediaTransportControlsSession session)
+    {
+        try
+        {
+            return (await session.TryGetMediaPropertiesAsync())?.Title ?? "";
+        }
+        catch
+        {
+            return ""; // Some players do not share a title. The app itself can still be matched.
+        }
     }
 
     private static HashSet<string> FindMonitorsWithFullscreenApp(

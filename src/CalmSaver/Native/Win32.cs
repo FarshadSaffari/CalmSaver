@@ -320,4 +320,95 @@ internal static class Win32
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetApplicationUserModelId(IntPtr hProcess, ref uint length, StringBuilder id);
+
+    [DllImport("shell32.dll")]
+    private static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid riid, out IPropertyStore? store);
+
+    [DllImport("ole32.dll")]
+    private static extern int PropVariantClear(ref PROPVARIANT value);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PROPERTYKEY
+    {
+        public Guid FormatId;
+        public uint PropertyId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PROPVARIANT
+    {
+        public ushort Type;
+        private readonly ushort _reserved1;
+        private readonly ushort _reserved2;
+        private readonly ushort _reserved3;
+        public IntPtr Pointer;
+        private readonly IntPtr _reserved4;
+    }
+
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int GetAt(uint index, out PROPERTYKEY key);
+        [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT value);
+    }
+
+    /// <summary>The app ID set on one window. Browsers use it to tell installed web apps apart.</summary>
+    public static string? GetWindowAppId(IntPtr hWnd)
+    {
+        const ushort VT_LPWSTR = 31;
+        var storeId = typeof(IPropertyStore).GUID;
+        if (SHGetPropertyStoreForWindow(hWnd, ref storeId, out var store) != 0 || store is null)
+        {
+            return null;
+        }
+        try
+        {
+            var appIdKey = new PROPERTYKEY { FormatId = new Guid("9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3"), PropertyId = 5 };
+            if (store.GetValue(ref appIdKey, out var value) != 0)
+            {
+                return null;
+            }
+            string? id = value.Type == VT_LPWSTR ? Marshal.PtrToStringUni(value.Pointer) : null;
+            PropVariantClear(ref value);
+            return id;
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(store);
+        }
+    }
+
+    /// <summary>The app ID of a packaged (Store) app, or null for classic apps.</summary>
+    public static string? GetProcessAppId(uint processId)
+    {
+        const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+        IntPtr process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, processId);
+        if (process == IntPtr.Zero)
+        {
+            return null;
+        }
+        try
+        {
+            uint length = 256;
+            var id = new StringBuilder((int)length);
+            return GetApplicationUserModelId(process, ref length, id) == 0 ? id.ToString() : null;
+        }
+        finally
+        {
+            CloseHandle(process);
+        }
+    }
 }

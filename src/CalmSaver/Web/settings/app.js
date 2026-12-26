@@ -5,12 +5,17 @@ const SCENE_THUMBS = {
   "cartographic-drift": `<svg viewBox="0 0 160 64" width="100%" height="100%"><path d="M-5 44 Q 35 12, 75 34 T 165 24" fill="none" stroke="#f2f2f0" stroke-width="1.2"/><path d="M-5 56 Q 38 24, 80 46 T 165 36" fill="none" stroke="#6d7076" stroke-width="0.9"/><path d="M18 14 Q 55 -4, 92 16 T 165 8" fill="none" stroke="#6d7076" stroke-width="0.9"/><ellipse cx="115" cy="40" rx="22" ry="12" fill="none" stroke="#f2f2f0" stroke-width="1.1"/></svg>`,
   "elevation-horizon": `<svg viewBox="0 0 160 64" width="100%" height="100%"><path d="M0 24 Q 40 16, 80 22 T 160 20" fill="none" stroke="#5b5e64" stroke-width="0.8"/><path d="M0 32 Q 40 26, 80 30 T 160 28" fill="none" stroke="#9ea2aa" stroke-width="0.9"/><path d="M0 42 Q 44 34, 88 40 T 160 38" fill="none" stroke="#d9dad8" stroke-width="1.1"/><path d="M0 54 Q 52 44, 102 52 T 160 48" fill="none" stroke="#f2f2f0" stroke-width="1.3"/></svg>`,
   "scanning-ribbons": `<svg viewBox="0 0 160 64" width="100%" height="100%"><path d="M0 22 C 30 14, 58 26, 92 18 S 135 26, 160 20" fill="none" stroke="#55585e" stroke-width="0.8"/><path d="M0 30 C 32 22, 60 34, 94 26 S 136 34, 160 28" fill="none" stroke="#858990" stroke-width="0.9"/><path d="M0 38 C 34 30, 62 42, 96 34 S 138 42, 160 36" fill="none" stroke="#b9bcc2" stroke-width="1.0"/><path d="M0 47 C 36 39, 64 51, 98 43 S 140 50, 160 45" fill="none" stroke="#f2f2f0" stroke-width="1.2"/></svg>`,
-  "silken-interference": `<svg viewBox="0 0 160 64" width="100%" height="100%"><path d="M0 10 C 40 22, 52 46, 88 54" fill="none" stroke="#666970" stroke-width="0.8"/><path d="M12 6 C 52 20, 64 46, 100 58" fill="none" stroke="#c8cacd" stroke-width="1.0"/><path d="M24 4 C 64 18, 76 46, 112 60" fill="none" stroke="#f2f2f0" stroke-width="1.1"/><path d="M36 2 C 76 16, 88 46, 124 62" fill="none" stroke="#888b92" stroke-width="0.8"/></svg>`
+  "silken-interference": `<svg viewBox="0 0 160 64" width="100%" height="100%"><path d="M0 10 C 40 22, 52 46, 88 54" fill="none" stroke="#666970" stroke-width="0.8"/><path d="M12 6 C 52 20, 64 46, 100 58" fill="none" stroke="#c8cacd" stroke-width="1.0"/><path d="M24 4 C 64 18, 76 46, 112 60" fill="none" stroke="#f2f2f0" stroke-width="1.1"/><path d="M36 2 C 76 16, 88 46, 124 62" fill="none" stroke="#888b92" stroke-width="0.8"/></svg>`,
+  "shoreline": `<svg viewBox="0 0 160 64" width="100%" height="100%"><path d="M0 20 Q 18 14, 30 0" fill="none" stroke="#6d7076" stroke-width="0.8"/><path d="M0 40 C 26 34, 38 12, 72 0" fill="none" stroke="#9ea2aa" stroke-width="1.0"/><path d="M0 45 C 30 38, 42 16, 82 0" fill="none" stroke="#9ea2aa" stroke-width="1.0"/><path d="M8 64 C 34 48, 52 24, 118 0" fill="none" stroke="#6d7076" stroke-width="0.8"/><path d="M34 64 C 50 48, 70 30, 160 2" fill="none" stroke="#6d7076" stroke-width="0.8"/><path d="M58 64 C 66 48, 88 38, 160 14" fill="none" stroke="#f2f2f0" stroke-width="1.4"/><path d="M72 64 C 80 52, 100 44, 160 24" fill="none" stroke="#4b4e54" stroke-width="0.8"/><path d="M92 64 C 102 56, 122 50, 160 36" fill="none" stroke="#4b4e54" stroke-width="0.8"/><path d="M120 64 C 130 59, 144 56, 160 50" fill="none" stroke="#4b4e54" stroke-width="0.8"/></svg>`,
+  "low-sun": `<svg viewBox="0 0 160 64" width="100%" height="100%"><path d="M10 64 C 14 40, 22 18, 46 12" fill="none" stroke="#f2f2f0" stroke-width="1.6"/><path d="M18 64 C 22 44, 30 24, 48 18" fill="none" stroke="#f2f2f0" stroke-width="1.6"/><path d="M27 64 C 30 48, 36 32, 50 25" fill="none" stroke="#f2f2f0" stroke-width="1.5"/><path d="M46 12 C 76 6, 96 30, 88 64" fill="none" stroke="#4b4e54" stroke-width="0.8"/><path d="M48 18 C 70 14, 84 34, 76 64" fill="none" stroke="#4b4e54" stroke-width="0.8"/><path d="M50 25 C 64 22, 72 40, 64 64" fill="none" stroke="#4b4e54" stroke-width="0.8"/><path d="M108 40 C 106 26, 116 14, 130 13" fill="none" stroke="#f2f2f0" stroke-width="1.6"/><path d="M115 40 C 114 30, 121 21, 130 20" fill="none" stroke="#f2f2f0" stroke-width="1.5"/><path d="M130 13 C 148 14, 152 40, 134 50 C 122 54, 110 50, 108 40" fill="none" stroke="#4b4e54" stroke-width="0.8"/><path d="M130 20 C 141 22, 143 38, 131 43 C 123 45, 116 44, 115 40" fill="none" stroke="#4b4e54" stroke-width="0.8"/></svg>`,
+  "rain-on-still-water": `<svg viewBox="0 0 160 64" width="100%" height="100%"><path d="M0 8 Q 80 2, 160 9" fill="none" stroke="#4b4e54" stroke-width="0.8"/><path d="M0 15 C 50 10, 90 7, 160 16" fill="none" stroke="#4b4e54" stroke-width="0.8"/><path d="M0 24 C 24 20, 40 14, 74 13 S 130 14, 160 24" fill="none" stroke="#6d7076" stroke-width="0.8"/><ellipse cx="52" cy="40" rx="8" ry="3" fill="none" stroke="#f2f2f0" stroke-width="1.1"/><ellipse cx="52" cy="40" rx="18" ry="7" fill="none" stroke="#f2f2f0" stroke-width="1.3"/><ellipse cx="108" cy="32" rx="6" ry="2.2" fill="none" stroke="#f2f2f0" stroke-width="1.1"/><ellipse cx="108" cy="32" rx="14" ry="5.4" fill="none" stroke="#9ea2aa" stroke-width="1.0"/><path d="M22 41 C 22 24, 60 24, 78 27 C 96 18, 136 20, 134 34 C 132 44, 104 42, 88 44 C 76 58, 24 60, 22 41 Z" fill="none" stroke="#9ea2aa" stroke-width="1.0"/><path d="M8 50 C 4 20, 60 18, 80 20 C 100 12, 152 14, 148 38 C 146 52, 112 50, 98 53 C 90 58, 86 62, 84 64" fill="none" stroke="#6d7076" stroke-width="0.8"/></svg>`,
+  "moon-over-water": `<svg viewBox="0 0 160 64" width="100%" height="100%"><ellipse cx="112" cy="20" rx="14" ry="14" fill="none" stroke="#9ea2aa" stroke-width="1.0"/><path d="M104 9 H 120 M100 14 H 124 M99 19 H 125 M99 24 H 125 M102 29 H 122" fill="none" stroke="#f2f2f0" stroke-width="1.0"/><path d="M0 42 H 160" fill="none" stroke="#6d7076" stroke-width="0.8"/><path d="M0 47 H 160 M0 53 H 160 M0 60 H 160" fill="none" stroke="#4b4e54" stroke-width="0.7"/><path d="M106 42 H 118 M104 47 H 115 M108 53 H 124 M98 53 H 103 M102 60 H 120" fill="none" stroke="#f2f2f0" stroke-width="1.3"/></svg>`
 };
 
 const FALLBACK_STATE = {
   hotkeyRegistered: true,
   hotkeyLabel: "Ctrl+Shift+Alt+S",
+  version: "0.0.0",
   displays: [
     {
       deviceName: "\\\\.\\DISPLAY1",
@@ -143,6 +148,7 @@ const previewOverlay = new MinimalOverlay(previewOverlayEl, { compact: true });
 
 let appState = null;
 let selectedKey = null;
+let updateAvailable = false;
 let lastRenderedSceneKey = "";
 
 function sendToHost(payload) {
@@ -200,6 +206,7 @@ function renderAll() {
   const mon = getSelectedMonitor();
   if (!mon) return;
   selectedKey = getKey(mon);
+  document.getElementById("about-version").textContent = appState.version;
 
   const monCfg = getMonitorConfig(selectedKey);
   updateStatusChrome();
@@ -518,6 +525,20 @@ function bindEvents() {
     });
   }
 
+  for (const link of document.querySelectorAll("[data-link]")) {
+    link.addEventListener("click", () => sendToHost({ type: "openLink", link: link.dataset.link }));
+  }
+
+  document.getElementById("btn-check-updates").addEventListener("click", (ev) => {
+    if (updateAvailable) {
+      sendToHost({ type: "openLink", link: "releases" });
+      return;
+    }
+    ev.currentTarget.disabled = true;
+    document.getElementById("update-status").textContent = "Checking...";
+    sendToHost({ type: "checkForUpdates" });
+  });
+
   document.getElementById("btn-identify").addEventListener("click", () => sendToHost({ type: "identifyDisplays" }));
   document.getElementById("btn-pause").addEventListener("click", () => {
     appState.config.globalPaused = !appState.config.globalPaused;
@@ -710,6 +731,18 @@ function bindEvents() {
   }
 }
 
+function showUpdateResult({ status, version }) {
+  const button = document.getElementById("btn-check-updates");
+  updateAvailable = status === "available";
+  button.disabled = false;
+  button.textContent = updateAvailable ? "Open download page" : "Check for updates";
+  document.getElementById("update-status").textContent = updateAvailable
+    ? `Version ${version} is available`
+    : status === "current"
+      ? "You have the latest version"
+      : "Could not reach GitHub. Try again later.";
+}
+
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, "&amp;")
@@ -727,6 +760,8 @@ if (window.chrome && window.chrome.webview) {
       renderAll();
     } else if (msg.type === "statusUpdate") {
       applyStatusUpdate(msg.payload);
+    } else if (msg.type === "updateResult") {
+      showUpdateResult(msg);
     } else if (msg.type === "pausePreview") {
       engine.pause();
       previewOverlay.stop();

@@ -707,3 +707,16 @@ button, input {
     transition-duration: 0.01ms !important;
   }
 }
+
+.about-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}

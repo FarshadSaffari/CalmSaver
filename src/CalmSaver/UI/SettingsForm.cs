@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using CalmSaver.Models;
 using CalmSaver.Native;
@@ -12,6 +13,16 @@ internal sealed class SettingsForm : Form
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    // The page sends only a key, so it can never make the app open any other address.
+    private static readonly Dictionary<string, string> Links = new()
+    {
+        ["website"] = "https://www.farshad-saffari.com/",
+        ["about"] = "https://www.farshad-saffari.com/index.php/aboutme/",
+        ["project"] = "https://www.farshad-saffari.com/index.php/portfolio/calmsaver/",
+        ["source"] = "https://github.com/FarshadSaffari/CalmSaver",
+        ["releases"] = "https://github.com/FarshadSaffari/CalmSaver/releases"
     };
 
     private readonly WebView2 _webView;
@@ -314,12 +325,39 @@ internal sealed class SettingsForm : Form
                 case "togglePause":
                     TogglePauseRequested?.Invoke();
                     break;
+
+                case "openLink":
+                    if (root.TryGetProperty("link", out var linkEl) && Links.TryGetValue(linkEl.GetString() ?? "", out var url))
+                    {
+                        using var browser = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                    }
+                    break;
+
+                case "checkForUpdates":
+                    _ = CheckForUpdatesAsync();
+                    break;
             }
         }
         catch
         {
             // Ignore malformed messages cleanly.
         }
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        var result = await UpdateService.CheckAsync();
+        PostMessage(new
+        {
+            type = "updateResult",
+            status = result.Status switch
+            {
+                UpdateStatus.Available => "available",
+                UpdateStatus.UpToDate => "current",
+                _ => "failed"
+            },
+            version = result.Version
+        });
     }
 
     private static string? TryGetMonitorKey(JsonElement root)

@@ -20,6 +20,24 @@ public sealed class CalmSaverTests
         return cfg;
     }
 
+    [Theory]
+    [InlineData("0.1.1", null)]
+    [InlineData("0.1.0", "0.1.1")]
+    [InlineData("0.0.9", "0.1.1")]
+    public void FindNewer_PicksHighestPublishedVersion(string current, string? expected)
+    {
+        const string json = """
+            [
+              { "tag_name": "v0.3.0", "draft": true },
+              { "tag_name": "nightly", "draft": false },
+              { "tag_name": "v0.1.0", "draft": false, "prerelease": true },
+              { "tag_name": "v0.1.1", "draft": false, "prerelease": true }
+            ]
+            """;
+
+        Assert.Equal(expected, UpdateService.FindNewer(json, Version.Parse(current))?.ToString());
+    }
+
     [Fact]
     public void MultiMonitor_TypingOnDisplay1_SleepsOnlyDisplay2()
     {
@@ -333,6 +351,31 @@ public sealed class CalmSaverTests
         }
     }
 
+    [Theory]
+    [InlineData("music.youtube.com-1!App", "Song", "")] // installed web app, minimized
+    [InlineData("vlc.exe", "Film", "SIDE")]
+    [InlineData("Chrome.Profile 1", "A talk", "MAIN,SIDE")] // window with the title, plus picture-in-picture
+    [InlineData("Chrome", "Title of a hidden tab", "MAIN,OTHER,SIDE")]
+    [InlineData("SomePlayer", "Unusual name", "OTHER")] // unknown app, found by title
+    [InlineData("SomePlayer", "Nowhere to be seen", "")]
+    public void MediaWindowMatcher_KeepsOnlyDisplaysShowingThePlayerAwake(string appId, string title, string expected)
+    {
+        List<MediaWindow> windows =
+        [
+            new("music.youtube.com-1!App", "msedge", 1, "Song - YouTube Music", false, null),
+            new("MSEdge", "msedge", 1, "Mail", false, "MAIN"),
+            new(null, "vlc", 2, "Film - VLC media player", false, "SIDE"),
+            new(null, "chrome", 3, "A talk - YouTube", false, "MAIN"),
+            new(null, "chrome", 3, "News", false, "OTHER"),
+            new(null, "chrome", 3, "Picture in picture", true, "SIDE"),
+            new(null, "odd", 4, "Unusual name", false, "OTHER")
+        ];
+
+        var monitors = MediaWindowMatcher.FindMonitors([new MediaSession(appId, title)], windows);
+
+        Assert.Equal(expected, string.Join(",", monitors.Order()));
+    }
+
     [Fact]
     public void ActivityGuard_RejectsStalePreBootAndExitedNonPackagedMicSessions()
     {
@@ -374,6 +417,18 @@ public sealed class CalmSaverTests
             isNonPackaged: true,
             subKeyName: "C:#Program Files#Teams.exe",
             runningProcessNames: running));
+    }
+
+    [Fact]
+    public void SceneCatalogService_LoadsAllShippedScenes()
+    {
+        var scenes = new SceneCatalogService().LoadScenes();
+
+        Assert.Equal(
+            ["cartographic-drift", "elevation-horizon", "scanning-ribbons", "silken-interference",
+             "shoreline", "low-sun", "rain-on-still-water", "moon-over-water"],
+            scenes.Select(s => s.Id).ToArray());
+        Assert.All(scenes, s => Assert.Equal(5, s.Parameters.Count));
     }
 
     [Fact]

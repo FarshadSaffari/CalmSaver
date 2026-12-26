@@ -10,7 +10,11 @@ public sealed class SceneCatalogService
         "cartographic-drift",
         "elevation-horizon",
         "scanning-ribbons",
-        "silken-interference"
+        "silken-interference",
+        "shoreline",
+        "low-sun",
+        "rain-on-still-water",
+        "moon-over-water"
     };
 
     private static readonly JsonSerializerOptions JsonOptions = new()

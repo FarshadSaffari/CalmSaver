@@ -17,7 +17,6 @@ internal sealed class SaverOverlayForm : Form
     private readonly System.Windows.Forms.Timer _hideTimer;
     private bool _isReady;
     private string? _pendingShowMessageJson;
-    private string? _pendingConfigJson;
     private bool _shouldBeVisible;
 
     private MonitorConfig? _lastConfig;
@@ -116,7 +115,6 @@ internal sealed class SaverOverlayForm : Form
         else
         {
             _pendingShowMessageJson = json;
-            _pendingConfigJson = null;
         }
     }
 
@@ -136,7 +134,6 @@ internal sealed class SaverOverlayForm : Form
         {
             // Keep pending initial show up to date if settings change before navigation completes.
             _pendingShowMessageJson = BuildShowPayload(_lastConfig, 0, targetFps, renderScale, sceneDefaultScale);
-            _pendingConfigJson = null;
             return;
         }
 
@@ -158,7 +155,6 @@ internal sealed class SaverOverlayForm : Form
     {
         _shouldBeVisible = false;
         _pendingShowMessageJson = null;
-        _pendingConfigJson = null;
 
         if (!Visible)
         {
@@ -175,7 +171,6 @@ internal sealed class SaverOverlayForm : Form
     {
         _shouldBeVisible = false;
         _pendingShowMessageJson = null;
-        _pendingConfigJson = null;
         _hideTimer.Stop();
         if (Visible)
         {
@@ -209,12 +204,6 @@ internal sealed class SaverOverlayForm : Form
                 {
                     TryPostRawJson(_pendingShowMessageJson);
                     _pendingShowMessageJson = null;
-                    _pendingConfigJson = null;
-                }
-                else if (_pendingConfigJson is not null)
-                {
-                    TryPostRawJson(_pendingConfigJson);
-                    _pendingConfigJson = null;
                 }
                 else if (_shouldBeVisible && _lastConfig is not null)
                 {
@@ -272,7 +261,6 @@ internal sealed class SaverOverlayForm : Form
             if (_shouldBeVisible && _lastConfig is not null)
             {
                 _pendingShowMessageJson = BuildShowPayload(_lastConfig, 0, _lastTargetFps, _lastRenderScale, _lastSceneDefaultScale);
-                _pendingConfigJson = null;
             }
             try
             {

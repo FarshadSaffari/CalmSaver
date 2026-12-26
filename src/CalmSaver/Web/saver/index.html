@@ -70,7 +70,7 @@
       if (msg.type === "show") {
         isShown = true;
         const myShowSeq = ++showSeq;
-        const myConfigSeq = ++configSeq;
+        ++configSeq;
         activeOverlayCfg = msg.overlay || { mode: "none" };
 
         engine.setPerformance({
@@ -85,7 +85,6 @@
         overlayRoot.style.transition = "";
         overlayRoot.style.opacity = "1";
         engine.fadeIn(msg.fadeInMs ?? 600);
-        void myConfigSeq;
       } else if (msg.type === "updateConfig") {
         if (!isShown) return;
         const myShowSeq = showSeq;

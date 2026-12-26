@@ -25,7 +25,7 @@ vec2 grad2(vec2 ip) {
 
 float perlin2(vec2 p) {
   vec2 i = floor(p);
-  vec2 f = fract(p);
+  vec2 f = p - i; // Not fract(p): it can disagree with floor(p) at a cell border.
   vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
 
   float n00 = dot(grad2(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0));

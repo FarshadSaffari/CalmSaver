@@ -45,7 +45,7 @@ export class TopoEngine {
     this.frameAccumMs = 0;
     this.forceNextFrame = true;
     this.running = false;
-    this.wasRunningBeforeContextLoss = false;
+    this.resumeAfterRestore = false;
     this.contextLost = false;
     this.rafId = 0;
 
@@ -59,8 +59,9 @@ export class TopoEngine {
     this._onContextLost = (e) => {
       e.preventDefault();
       this.contextLost = true;
-      this.wasRunningBeforeContextLoss = this.running;
+      const wasRunning = this.running;
       this.pause();
+      this.resumeAfterRestore = wasRunning;
     };
     this._onContextRestored = async () => {
       this.contextLost = false;
@@ -69,12 +70,12 @@ export class TopoEngine {
       this.vao = this.gl.createVertexArray();
       if (this.activeSceneId) {
         try {
-          this.activeEntry = await this.#getOrCreateProgramEntry(this.activeSceneId);
+          await this.setScene(this.activeSceneId, {}, this.sceneDefaultScale);
         } catch {
           // Ignore restore race; next setScene will recover.
         }
       }
-      if (this.wasRunningBeforeContextLoss) {
+      if (this.resumeAfterRestore) {
         this.resume();
       }
     };
@@ -121,13 +122,21 @@ export class TopoEngine {
       : (SCENE_DEFAULT_SCALES[sceneId] ?? 1.0);
     this.setPerformance({ sceneDefaultScale: resolvedDefault });
 
-    if (this.activeSceneId === sceneId && this.activeEntry) {
-      return;
-    }
-
-    const entry = await this.#getOrCreateProgramEntry(sceneId);
+    // Record the wanted scene before loading, so a slower, older request cannot replace it.
     this.activeSceneId = sceneId;
-    this.activeEntry = entry;
+    if (this.contextLost) {
+      return; // The restore handler loads activeSceneId.
+    }
+    try {
+      const entry = await this.#getOrCreateProgramEntry(sceneId);
+      if (this.activeSceneId === sceneId) {
+        this.activeEntry = entry;
+      }
+    } catch (err) {
+      if (this.activeSceneId === sceneId && !this.contextLost) {
+        throw err;
+      }
+    }
   }
 
   updateParams(params = {}) {
@@ -158,7 +167,11 @@ export class TopoEngine {
   }
 
   resume() {
-    if (this.running || this.contextLost) {
+    if (this.contextLost) {
+      this.resumeAfterRestore = true;
+      return;
+    }
+    if (this.running) {
       return;
     }
     this.running = true;
@@ -179,6 +192,7 @@ export class TopoEngine {
 
   pause() {
     this.running = false;
+    this.resumeAfterRestore = false;
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;

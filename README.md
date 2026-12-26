@@ -1,6 +1,6 @@
 # CalmSaver
 
-> **In development.** `v0.1.0` is an early version. You can [download it](https://github.com/FarshadSaffari/CalmSaver/releases) or build it from source. Known issues are listed under [Planned for 0.1.1](#planned-for-011).
+> **In development.** `v0.1.1` is an early version. You can [download it](https://github.com/FarshadSaffari/CalmSaver/releases) or build it from source.
 
 CalmSaver is a Windows screensaver for desks with more than one monitor. Each display has its own idle timer. The screens you are not using fade to black-and-white topographic lines, and the one you are working on stays awake.
 
@@ -10,11 +10,13 @@ CalmSaver is a project by FS Kynd, a small design practice for calm technology.
 
 ## Download
 
-1. Get `CalmSaver-v0.1.0-win-x64.zip` from the [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) and unzip the whole folder.
-2. Open `CalmSaver.exe`. It lives in the system tray, next to the clock.
-3. Windows may show a blue warning, because the app is not signed. Choose **More info**, then **Run anyway**.
+1. Get `CalmSaver-v0.1.1-win-x64-setup.exe` from the [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) and open it. It installs for your user only, so it needs no administrator rights.
+2. Windows may show a blue warning, because the app is not signed. Choose **More info**, then **Run anyway**.
+3. CalmSaver lives in the system tray, next to the clock.
 
-You don't need to install .NET.
+You don't need to install .NET. If you prefer not to install anything, there is a zip too: unzip the whole folder and open `CalmSaver.exe`.
+
+To update, open **About** in the settings window and click **Check for updates**. If there is a newer version, it opens the download page. Quit CalmSaver from the tray, then run the new installer over the old version. Your settings stay.
 
 ## Why it exists
 
@@ -38,9 +40,9 @@ CalmSaver leaves the monitor connected. It puts a fullscreen window over the idl
 
 ## Scenes and overlays
 
-There are four scenes. Each one is a GLSL ES 3.00 shader, drawn with WebGL2 inside WebView2:
+There are eight scenes. Each one is a GLSL ES 3.00 shader, drawn with WebGL2 inside WebView2:
 
-![Four monochrome topographic wave scenes](docs/screenshots/scenes-overview.png)
+![Eight monochrome scenes drawn in lines](docs/screenshots/scenes-overview.png)
 
 | Scene | What it renders |
 |---|---|
@@ -48,6 +50,10 @@ There are four scenes. Each one is a GLSL ES 3.00 shader, drawn with WebGL2 insi
 | `elevation-horizon` | Low-angle 3D perspective over rolling wave ridges with horizontal contour slices |
 | `scanning-ribbons` | Back-to-front occluded parallel wave ridgelines |
 | `silken-interference` | Dense dual-warped wave contours where steep slopes glow brighter than troughs |
+| `shoreline` | A beach from above. Weak waves squeeze the lines and fade out before a still shore |
+| `low-sun` | Contour lines lit like an old relief map, with a sun that moves around slowly |
+| `rain-on-still-water` | Rings around slow drops that join their neighbors |
+| `moon-over-water` | A slow moon drawn in level lines, with its light on the sea |
 
 You can put a clock on top, set separately for each display:
 
@@ -66,28 +72,25 @@ Press `Ctrl+Shift+Alt+S`, or use the tray menu, to put the inactive displays to 
 CalmSaver also keeps displays awake when:
 
 - an app is fullscreen on that display (a normal maximized window does not count)
-- music or video is playing
+- music or video is playing in a window you can see on that display (a minimized or covered player does not count)
 - Windows is in presentation mode, or a 3D app is fullscreen
 - the microphone or camera is in use
 - OBS, Streamlabs or XSplit is open
 
-Only the first check is per display. The others keep every display awake, so background music will stop CalmSaver from starting. You can turn each check off in settings.
+The first two checks are per display. The others keep every display awake. You can turn each check off in settings.
 
 Scenes run at 30 FPS by default, and you can choose 60 or the native rate of the display. `elevation-horizon` and `scanning-ribbons` are the heavy ones, so they render at 67% resolution to use less GPU power.
 
-## Current status (`v0.1.0`)
+## Current status (`v0.1.1`)
 
 What has been tested so far:
 
 - It builds and runs on Windows 11 with 0 warnings.
-- 10 unit tests pass. They cover the idle timer, the keep-awake checks, the config file and scene loading.
-- All four scenes and both clocks were checked in headless Chromium.
+- 20 unit tests pass. They cover the idle timer, the keep-awake checks, the config file, scene loading, media players and the version check.
+- All eight scenes were checked in the app, and both clocks in headless Chromium.
 - Overlays land in the right place on two monitors with different scaling (100% and 125%).
-
-### Planned for 0.1.1
-
-- Bring the animation back after two GPU crashes within seconds. Today the overlay stays black until CalmSaver restarts.
-- Fix a rare case where switching scenes while an overlay is loading shows the previous scene until the next sleep.
+- The animation comes back after five GPU crashes in a row.
+- The installer installs, updates and removes the app.
 
 ### Not tested yet
 
@@ -104,7 +107,7 @@ What has been tested so far:
 
 - Windows 10 (build 19041 or later) or Windows 11
 - Microsoft Edge WebView2 Runtime (included on Windows 11)
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (only to build from source)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (only to build from source)
 
 ## Build, test, and run
 
@@ -116,7 +119,7 @@ dotnet test CalmSaver.sln -c Release --no-build
 Launch the app:
 
 ```powershell
-.\src\CalmSaver\bin\Release\net8.0-windows10.0.19041.0\CalmSaver.exe
+.\src\CalmSaver\bin\Release\net10.0-windows10.0.19041.0\CalmSaver.exe
 ```
 
 Command-line flags:
@@ -136,6 +139,6 @@ Each scene is a folder in `src/CalmSaver/Web/scenes/<scene-id>/` with a `manifes
 
 ## Privacy and license
 
-CalmSaver's own code makes no network requests. Your settings stay on your PC in `%APPDATA%\CalmSaver\config.json`. The windows are drawn by Microsoft Edge WebView2, which Microsoft updates separately. See [PRIVACY.md](PRIVACY.md).
+CalmSaver connects to the internet only when you click **Check for updates**, and then it only asks GitHub for the list of releases. Your settings stay on your PC in `%APPDATA%\CalmSaver\config.json`. The windows are drawn by Microsoft Edge WebView2, which Microsoft updates separately. See [PRIVACY.md](PRIVACY.md).
 
-MIT license, see [LICENSE](LICENSE).
+Copyright (C) 2026 Farshad Saffari. CalmSaver is free software under the GNU General Public License, version 3 (GPL-3.0). You can use, change and share it. If you share a changed version, you must share its source code under the same license. See [LICENSE](LICENSE). Version 0.1.0 was released under the MIT license.

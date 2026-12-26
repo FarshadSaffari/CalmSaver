@@ -55,12 +55,6 @@
 }
 
 /* Compact preview scaling inside the Settings studio frame */
-.cs-overlay-root[data-compact="true"] .cs-overlay-anchor {
-  bottom: 8px;
-  left: 10px;
-  right: 10px;
-}
-
 .cs-overlay-root[data-compact="true"][data-position="bottom-left"] .cs-overlay-anchor {
   right: auto;
   bottom: 8px;

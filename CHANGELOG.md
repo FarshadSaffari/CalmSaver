@@ -2,6 +2,12 @@
 
 All notable changes to CalmSaver are documented in this file.
 
+## [0.1.3] - 2026-12-29
+
+### Fixed
+
+- Closing the settings window no longer stops a screensaver that runs on another display. The screensaver window took the keyboard focus, so the next click or key press woke it.
+
 ## [0.1.2] - 2026-12-28
 
 ### Added

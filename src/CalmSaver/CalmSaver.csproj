@@ -11,7 +11,7 @@
     <ApplicationIcon>CalmSaver.ico</ApplicationIcon>
     <AssemblyName>CalmSaver</AssemblyName>
     <RootNamespace>CalmSaver</RootNamespace>
-    <Version>0.1.2</Version>
+    <Version>0.1.3</Version>
     <Authors>Farshad Saffari</Authors>
     <Description>Per-monitor Windows system-tray topographic wave screensaver</Description>
   </PropertyGroup>

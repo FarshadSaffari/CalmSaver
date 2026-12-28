@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import gc
 import json
 from pathlib import Path
@@ -57,6 +58,7 @@ def release_browser() -> None:
     global _context
     _context = None
     gc.collect()  # A closed window and its page hold each other, so they would stay for a while.
+    ctypes.CDLL(None).malloc_trim(0)  # Freed memory otherwise stays with the app.
 
 
 def _serve(request) -> None:

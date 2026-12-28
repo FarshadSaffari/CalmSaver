@@ -27,6 +27,7 @@ except (ValueError, ImportError):
 APP_ID = "com.farshad_saffari.CalmSaver"
 TICK_MS = 150
 STATUS_PUSH_MS = 900
+RELEASE_MS = 1000  # A closed page still finishes its last messages.
 RELEASES_API = "https://api.github.com/repos/FarshadSaffari/CalmSaver/releases?per_page=20"
 # The page sends only a key, so it can never make the app open any other address.
 LINKS = {
@@ -170,7 +171,7 @@ class App(Gtk.Application):
 
     def _overlay_closed(self, key: str) -> None:
         self.overlays.pop(key, None)
-        GLib.idle_add(self._release_browser_if_unused)
+        GLib.timeout_add(RELEASE_MS, self._release_browser_if_unused)
 
     def _release_browser_if_unused(self) -> bool:
         if not self.overlays and self.window is None:
@@ -253,7 +254,7 @@ class App(Gtk.Application):
             self.page.close()
             self.window.destroy()
             self.window = self.page = None
-            GLib.idle_add(self._release_browser_if_unused)
+            GLib.timeout_add(RELEASE_MS, self._release_browser_if_unused)
         return True  # It is closed already, and CalmSaver keeps running.
 
     def _status(self) -> dict:

@@ -150,17 +150,28 @@ final class SelfTest {
 
     /// Prints the memory of the app and of all WebKit processes, as Activity Monitor counts it. Returns the names of WebKit's.
     @discardableResult private func memory(_ when: String) -> [String] {
+        // top knows the memory but cuts names off, ps knows the full names.
+        let sizes = Dictionary(columns("/usr/bin/top", ["-l", "1", "-stats", "pid,mem"]), uniquingKeysWith: { first, _ in first })
+        let rows = columns("/bin/ps", ["-axo", "pid=,comm="])
+            .filter { $0.0 == "\(getpid())" || $0.1.contains("com.apple.WebKit") }
+            .map { (name: $0.1.components(separatedBy: "/").last ?? $0.1, size: sizes[$0.0] ?? "ended") }
+        print("memory: \(when): " + rows.map { "\($0.name) \($0.size)" }.joined(separator: ", "))
+        return rows.map(\.name).filter { $0.contains("WebKit") }
+    }
+
+    /// Runs a command and splits each line of its answer after the first word.
+    private func columns(_ command: String, _ arguments: [String]) -> [(String, String)] {
         let process = Process(), pipe = Pipe()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/top")
-        process.arguments = ["-l", "1", "-stats", "pid,mem,command"]
+        process.executableURL = URL(fileURLWithPath: command)
+        process.arguments = arguments
         process.standardOutput = pipe
         try? process.run()
         let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
-        let rows = text.split(separator: "\n").map { $0.split(separator: " ", maxSplits: 2).map { $0.trimmingCharacters(in: .whitespaces) } }
-            .filter { $0.count == 3 && ($0[0] == "\(getpid())" || $0[2].contains("WebKit")) }
-        print("memory: \(when): " + rows.map { "\($0[2]) \($0[1])" }.joined(separator: ", "))
-        return rows.map { $0[2] }.filter { $0.contains("WebKit") }
+        return text.split(separator: "\n").compactMap { line in
+            let words = line.split(separator: " ", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            return words.count == 2 ? (words[0], words[1]) : nil
+        }
     }
 
     /// Shows whether this machine can put any WebGL picture on its screen, next to a normal one.

@@ -102,6 +102,15 @@ class SelfTest:
             sizes[pid] = sum(int(line.split()[1]) for line in lines if line.startswith("Private_")) / 1024
         print(f"memory: {when}: {sum(sizes.values()):.0f} MB private, "
               + ", ".join(f"{names[pid]} {size:.0f}" for pid, size in sizes.items()), flush=True)
+        parts, area = {}, ""
+        for line in Path("/proc/self/smaps").read_text().splitlines():
+            words = line.split()
+            if "-" in words[0] and not words[0].endswith(":"):
+                area = Path(words[5]).name if len(words) > 5 else "unnamed"
+            elif line.startswith("Private_"):
+                parts[area] = parts.get(area, 0) + int(words[1]) / 1024
+        largest = sorted(parts.items(), key=lambda part: -part[1])[:7]
+        print("memory:   the app itself: " + ", ".join(f"{name} {size:.0f}" for name, size in largest), flush=True)
         return [names[pid] for pid in sizes if names[pid].startswith("WebKit")]
 
     def move(self, display, offset: int) -> None:

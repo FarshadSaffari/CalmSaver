@@ -129,11 +129,9 @@ class SelfTest:
         else:
             print("skip sleeping per display: it needs two displays", flush=True)
         app.close_settings()
-        self.check(not app.window.get_visible(), "closing settings hides the window")
+        self.check(app.window is None and app.page is None, "closing settings closes the window")
         self.check(ConfigStore(app.store.path).load() == app.config, "settings file reads back the same")
-        app.config["globalPaused"] = True
-        self.wait(4)
-        self.memory("waiting")
+        self._check_browser_ends()
 
     def _check_settings(self) -> None:
         app = self.app
@@ -165,6 +163,43 @@ class SelfTest:
                 if lit > 1:
                     break
             self.check(lit > 1, f"{scene['name']} draws on the display ({lit:.1f}% lit)")
+
+    def _check_browser_ends(self) -> None:
+        """Nothing is on screen: the browser must be gone, and come back each time it is needed."""
+        app, key = self.app, self.app.displays[0].key
+        app.config["globalPaused"] = True
+        if app.overlays:
+            app.sleep_idle_or_wake()
+        self.wait(4)
+        browsers = self.memory("waiting")
+        self.check(not browsers, f"the browser ends when nothing is on screen: {browsers}")
+        for turn in range(1, 5):
+            app.preview(key)
+            lit = 0.0
+            for _ in range(10):
+                self.wait(1.2)
+                lit = self.screen("screen-again")
+                if lit > 1:
+                    break
+            self.check(lit > 1, f"sleep {turn} after the browser ended draws ({lit:.1f}% lit)")
+            app.sleep_idle_or_wake()
+            self.wait(1.5)
+            self.check(not app.overlays, f"and wake {turn} closes the overlay")
+        app.preview(key)  # Woken while the browser still starts.
+        self.wait(0.1)
+        app.sleep_idle_or_wake()
+        app.open_settings()  # Closed while it still loads.
+        self.wait(0.1)
+        app.close_settings()
+        self.wait(3)
+        app.open_settings()
+        self.wait(3)
+        cards = self.js(app.page, "document.querySelectorAll('.scene-card').length")
+        self.check(cards == 8, f"settings open again with every scene: {cards}")
+        app.close_settings()
+        self.wait(4)
+        browsers = self.memory("waiting again")
+        self.check(not browsers and not app.overlays, f"the browser ends again: {browsers}")
 
     def _check_whole_desk(self) -> None:
         app = self.app

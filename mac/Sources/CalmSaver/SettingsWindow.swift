@@ -1,12 +1,13 @@
 import AppKit
 import CalmCore
 
-/// The settings page in a normal window. Closing it only hides it.
+/// The settings page in a normal window. Closing it also ends the browser behind it.
 final class SettingsWindow: NSWindow, NSWindowDelegate {
     private struct Command: Encodable { let type: String }
 
     let page: WebPage
     var onOpen: () -> Void = {}
+    var onClosed: () -> Void = {}
 
     init() {
         let size = NSSize(width: 1080, height: 720)
@@ -36,9 +37,7 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         page.post(Command(type: "resumePreview"))
     }
 
-    func windowShouldClose(_ sender: NSWindow) -> Bool {
-        page.post(Command(type: "pausePreview"))
-        orderOut(nil)
-        return false
+    func windowWillClose(_ notification: Notification) {
+        onClosed()
     }
 }

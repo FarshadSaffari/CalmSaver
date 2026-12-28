@@ -16,7 +16,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from .core import ConfigStore, IdleTracker, load_scenes, newer_version, normalize_config, normalize_monitor  # noqa: E402
 from .desktop import current_displays, now_ms, open_desktop  # noqa: E402
-from .pages import INSTALLED, WEB, Overlay, Page, show_number  # noqa: E402
+from .pages import INSTALLED, WEB, Overlay, Page, release_browser, show_number  # noqa: E402
 
 try:
     gi.require_version("AyatanaAppIndicator3", "0.1")
@@ -73,7 +73,10 @@ class App(Gtk.Application):
         self.version = app_version()
         self.displays = []
         self.overlays: dict[str, Overlay] = {}
+        # The settings window and the overlays exist only while they are on screen. Each one needs a browser,
+        # and the browser is most of the memory CalmSaver uses.
         self.window = self.page = self.desktop = None
+        self._window_size = (1080, 720)
         self._tracker = IdleTracker()
         self._snapshots = []
         self._focused = None
@@ -117,8 +120,8 @@ class App(Gtk.Application):
         self._locked = locked
         self._tracker.wake_all(now_ms())
         if locked:
-            for overlay in self.overlays.values():
-                overlay.hide_now()
+            for overlay in list(self.overlays.values()):
+                overlay.close_now()
 
     # --- Loop -------------------------------------------------------------------------------
 
@@ -142,7 +145,7 @@ class App(Gtk.Application):
             if display.key in self.overlays:
                 self.overlays[display.key].fade_out(self.config["fadeOutMs"])
         self._snapshots = result.snapshots
-        if self._settings_visible() and (push or now - self._last_push >= STATUS_PUSH_MS):
+        if self.page and (push or now - self._last_push >= STATUS_PUSH_MS):
             self._last_push = now
             self._push_status()
 
@@ -161,8 +164,18 @@ class App(Gtk.Application):
 
     def _show_overlay(self, display, fade_ms: int) -> None:
         if display.key not in self.overlays:
-            self.overlays[display.key] = Overlay(not self.desktop.whole_desk, lambda: self._dismiss(display.key))
+            self.overlays[display.key] = Overlay(not self.desktop.whole_desk, lambda: self._dismiss(display.key),
+                                                 lambda: self._overlay_closed(display.key))
         self.overlays[display.key].show(self._look(display.key, fade_ms), display)
+
+    def _overlay_closed(self, key: str) -> None:
+        self.overlays.pop(key, None)
+        GLib.idle_add(self._release_browser_if_unused)
+
+    def _release_browser_if_unused(self) -> bool:
+        if not self.overlays and self.window is None:
+            release_browser()
+        return False
 
     def _dismiss(self, key: str) -> None:
         self._tracker.wake(key, now_ms())
@@ -179,8 +192,7 @@ class App(Gtk.Application):
         self._refresh_displays()
         present = {display.key: display for display in self.displays}
         for key in [key for key in self.overlays if key not in present]:
-            self.overlays[key].hide_now()
-            self.overlays.pop(key).window.destroy()
+            self.overlays[key].close_now()
         for key in self._tracker.sleeping & present.keys():
             self._show_overlay(present[key], 0)
         self._tick(push=True)
@@ -227,7 +239,7 @@ class App(Gtk.Application):
             self.page = Page("settings/index.html", self._push_state, self._handle)
             self.window = Gtk.Window(title="CalmSaver")
             self.window.set_icon_name("calmsaver")
-            self.window.set_default_size(1080, 720)
+            self.window.set_default_size(*self._window_size)
             self.window.add(self.page.view)
             self.window.connect("delete-event", self.close_settings)
         self.window.show_all()
@@ -236,12 +248,13 @@ class App(Gtk.Application):
         self.page.post({"type": "resumePreview"})
 
     def close_settings(self, *_) -> bool:
-        self.page.post({"type": "pausePreview"})
-        self.window.hide()
-        return True  # Only hidden, so CalmSaver keeps running.
-
-    def _settings_visible(self) -> bool:
-        return self.window is not None and self.window.get_visible()
+        if self.window is not None:
+            self._window_size = self.window.get_size()
+            self.page.close()
+            self.window.destroy()
+            self.window = self.page = None
+            GLib.idle_add(self._release_browser_if_unused)
+        return True  # It is closed already, and CalmSaver keeps running.
 
     def _status(self) -> dict:
         return {
@@ -255,7 +268,7 @@ class App(Gtk.Application):
         self.page.post({"type": "statusUpdate", "payload": self._status()})
 
     def _push_state(self) -> None:
-        if not self._settings_visible():
+        if self.page is None:
             return
         if [row["monitorKey"] for row in self._snapshots] != [display.key for display in self.displays]:
             self._tick()
@@ -324,7 +337,7 @@ class App(Gtk.Application):
             result = {"status": "available", "version": newer} if newer else {"status": "current"}
         except (OSError, ValueError, AttributeError, KeyError, TypeError):
             result = {"status": "failed"}
-        GLib.idle_add(lambda: self.page.post({"type": "updateResult", **result}))
+        GLib.idle_add(lambda: self.page and self.page.post({"type": "updateResult", **result}))
 
     def identify(self, *_) -> None:
         for display in self.displays:

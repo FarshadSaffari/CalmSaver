@@ -48,8 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var config: AppConfig
     let scenes = SceneCatalog.load(from: WebPage.webRoot.appendingPathComponent("scenes"))
     private(set) var displays: [Display] = []
+    // The settings window and the overlays exist only while they are on screen. Each one needs a browser,
+    // and the browser is most of the memory CalmSaver uses.
     private(set) var overlays: [String: OverlayPanel] = [:]
-    private(set) lazy var settings: SettingsWindow = makeSettings()
+    private(set) var settings: SettingsWindow?
+    private var settingsFrame: NSRect?
 
     private let tracker = IdleTracker()
     private let guards = Guards()
@@ -113,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         result.toSleep.forEach { showOverlay(on: $0, fadeInMs: config.fadeInMs) }
         result.toWake.forEach { overlays[$0.key]?.fadeOut(ms: config.fadeOutMs) }
         snapshots = result.snapshots
-        if settings.isVisible && (forcePush || now - lastPushMs >= Self.statusPushMs) {
+        if settings != nil && (forcePush || now - lastPushMs >= Self.statusPushMs) {
             lastPushMs = now
             pushStatus()
         }
@@ -127,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             tracker.wake(display.key, nowMs: nowMs)
             tick(forcePush: true)
         }
+        overlay.onClosed = { [weak self] in self?.overlays[display.key] = nil }
         overlays[display.key] = overlay
         overlay.show(look(for: display.key, fadeInMs: fadeInMs), frame: screen.frame)
     }
@@ -161,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setLocked(_ locked: Bool) {
         isLocked = locked
         tracker.wakeAll(nowMs: nowMs)
-        if locked { overlays.values.forEach { $0.hideNow() } } else { tick(forcePush: true) }
+        if locked { overlays.values.forEach { $0.closeNow() } } else { tick(forcePush: true) }
     }
 
     private func refreshDisplays() {
@@ -174,10 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func displaysChanged() {
         refreshDisplays()
         let present = Set(displays.map(\.key))
-        for (key, overlay) in overlays where !present.contains(key) {
-            overlay.hideNow()
-            overlays[key] = nil
-        }
+        for (key, overlay) in overlays where !present.contains(key) { overlay.closeNow() }
         for display in displays where tracker.sleeping.contains(display.key) { showOverlay(on: display, fadeInMs: 0) }
         tick(forcePush: true)
         pushState()
@@ -187,7 +188,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func openSettings() {
         refreshDisplays()
-        settings.open()
+        let window = settings ?? makeSettings()
+        settings = window
+        window.open()
     }
 
     @objc func sleepIdleOrWake() {
@@ -236,12 +239,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func makeSettings() -> SettingsWindow {
         let window = SettingsWindow()
         window.onOpen = { [weak self] in self?.pushState() }
+        window.onClosed = { [weak self, weak window] in
+            guard let self, let window else { return }
+            settingsFrame = window.frame
+            settings = nil
+            DispatchQueue.main.async { withExtendedLifetime(window) {} } // AppKit still uses it until this turn ends.
+        }
         window.page.onMessage = { [weak self] in self?.handle($0) }
+        if let settingsFrame { window.setFrame(settingsFrame, display: false) }
         return window
     }
 
     private func pushState() {
-        guard settings.isVisible else { return }
+        guard let settings else { return }
         if snapshots.map(\.monitorKey) != displays.map(\.key) {
             snapshots = displays.map {
                 let monitor = config.monitor($0.key)
@@ -255,7 +265,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func pushStatus() {
-        settings.page.post(Message(type: "statusUpdate", payload: StatusPayload(
+        settings?.page.post(Message(type: "statusUpdate", payload: StatusPayload(
             displays: snapshots, globalPaused: config.globalPaused, startWithWindows: config.startWithWindows,
             hotkeyRegistered: hotkey.isRegistered, hotkeyLabel: Hotkey.label)))
     }
@@ -355,7 +365,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } catch {
                 result = UpdateMessage(status: "failed")
             }
-            DispatchQueue.main.async { self.settings.page.post(result) }
+            DispatchQueue.main.async { self.settings?.page.post(result) }
         }.resume()
     }
 

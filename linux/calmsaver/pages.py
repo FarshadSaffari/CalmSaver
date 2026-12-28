@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 from pathlib import Path
 
@@ -49,6 +50,13 @@ def _web_context() -> WebKit2.WebContext:
         security.register_uri_scheme_as_secure(SCHEME)
         security.register_uri_scheme_as_cors_enabled(SCHEME)
     return _context
+
+
+def release_browser() -> None:
+    """Call this once every page is closed. WebKit's last process ends with its context, and the next page makes a new one."""
+    global _context
+    _context = None
+    gc.collect()  # A closed window and its page hold each other, so they would stay for a while.
 
 
 def _serve(request) -> None:
@@ -101,6 +109,10 @@ class Page:
                 done(answer)
         self.view.evaluate_javascript(script, -1, None, None, None, finish)
 
+    def close(self) -> None:
+        """The window that holds the view is destroyed next, so nothing may reach the page anymore."""
+        self.ready = False
+
     def _loaded(self, _view, event) -> None:
         if event == WebKit2.LoadEvent.FINISHED:
             self.ready = True
@@ -120,10 +132,11 @@ class Page:
 
 
 class Overlay:
-    """Covers one display. On X11 it never takes the keyboard from the app in use."""
+    """Covers one display until it wakes, then closes. On X11 it never takes the keyboard from the app in use."""
 
-    def __init__(self, is_x11: bool, on_dismiss):
+    def __init__(self, is_x11: bool, on_dismiss, on_closed):
         self._is_x11 = is_x11
+        self._on_closed = on_closed
         self._look: dict = {}
         self._hide_timer = 0
         self._raise_timer = 0
@@ -170,12 +183,12 @@ class Overlay:
         self.shown = False
         self.page.post({"type": "fadeOut", "durationMs": max(50, ms)})
         self._cancel_hide()
-        self._hide_timer = GLib.timeout_add(max(60, ms + 40), self._hide)
+        self._hide_timer = GLib.timeout_add(max(60, ms + 40), self._close)
 
-    def hide_now(self) -> None:
+    def close_now(self) -> None:
         self.shown = False
         self._cancel_hide()
-        self._hide()
+        self._close()
 
     def _raise(self) -> bool:
         if self.shown and self.window.get_window():
@@ -184,10 +197,11 @@ class Overlay:
         self._raise_timer = 0
         return False
 
-    def _hide(self) -> bool:
+    def _close(self) -> bool:
         self._hide_timer = 0
-        self.page.post({"type": "pause"})
-        self.window.hide()
+        self.page.close()
+        self.window.destroy()
+        self._on_closed()
         return False
 
     def _cancel_hide(self) -> None:
@@ -196,7 +210,7 @@ class Overlay:
             self._hide_timer = 0
 
     def _ready(self) -> None:
-        self.page.post({"type": "show", **self._look, "fadeInMs": 0} if self.shown else {"type": "pause"})
+        self.page.post({"type": "show", **self._look} if self.shown else {"type": "pause"})
 
 
 def show_number(display, is_x11: bool) -> None:

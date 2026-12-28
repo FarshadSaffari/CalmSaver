@@ -2,13 +2,9 @@ import AppKit
 import WebKit
 
 /// Shows one of the pages in `Web/` and speaks the message protocol the Windows version uses.
-final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKURLSchemeHandler {
+final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     static let webRoot = Bundle.main.resourceURL!.appendingPathComponent("Web")
     private static let scheme = "calmsaver"
-    private static let mimeTypes = [
-        "html": "text/html", "js": "text/javascript", "css": "text/css",
-        "json": "application/json", "glsl": "text/plain",
-    ]
 
     /// Gives the pages the `chrome.webview` object they talk to on Windows. Messages wait until the page listens.
     private static let bridge = """
@@ -50,16 +46,15 @@ final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
     HTMLCanvasElement.prototype.getContext = function (...all) { const c = getContext.apply(this, all); if (this.isConnected) calmContexts.push(c); return c; };
     """
 
-    private(set) var webView: WKWebView!
+    let webView: WKWebView
     private(set) var isReady = false
     var onReady: () -> Void = {}
     var onMessage: ([String: Any]) -> Void = { _ in }
 
     init(path: String, frame: CGRect) {
-        super.init()
         let configuration = WKWebViewConfiguration()
-        configuration.setURLSchemeHandler(self, forURLScheme: Self.scheme)
-        configuration.userContentController.add(WeakHandler(self), name: "host")
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.setURLSchemeHandler(BundledFiles(), forURLScheme: Self.scheme)
         configuration.userContentController.addUserScript(
             WKUserScript(source: Self.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         if Self.recordsProblems {
@@ -67,6 +62,8 @@ final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
                 WKUserScript(source: Self.recorder, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         webView = WKWebView(frame: frame, configuration: configuration)
+        super.init()
+        configuration.userContentController.add(WeakHandler(self), name: "host")
         webView.navigationDelegate = self
         webView.underPageBackgroundColor = .black
         webView.autoresizingMask = [.width, .height]
@@ -97,10 +94,20 @@ final class WebPage: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
         action.request.url?.scheme == Self.scheme ? .allow : .cancel
     }
 
+}
+
+/// Serves the files in `Web/`. The web view keeps this alive, so it is not the page itself, which would then never go away.
+private final class BundledFiles: NSObject, WKURLSchemeHandler {
+    private static let mimeTypes = [
+        "html": "text/html", "js": "text/javascript", "css": "text/css",
+        "json": "application/json", "glsl": "text/plain",
+    ]
+
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url else { return }
-        let file = Self.webRoot.appendingPathComponent(url.path).standardizedFileURL
-        let inside = file.path.hasPrefix(Self.webRoot.standardizedFileURL.path + "/")
+        let root = WebPage.webRoot
+        let file = root.appendingPathComponent(url.path).standardizedFileURL
+        let inside = file.path.hasPrefix(root.standardizedFileURL.path + "/")
         let data = inside ? try? Data(contentsOf: file) : nil
         let type = Self.mimeTypes[file.pathExtension] ?? "application/octet-stream"
         let response = HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1",

@@ -17,7 +17,7 @@ private struct SimpleMessage: Encodable {
     var durationMs: Int?
 }
 
-/// Covers one display. It never takes the keyboard from the app in use.
+/// Covers one display until it wakes, then closes. It never takes the keyboard from the app in use.
 final class OverlayPanel: NSPanel {
     struct Look {
         let monitor: MonitorConfig
@@ -29,6 +29,7 @@ final class OverlayPanel: NSPanel {
 
     let page: WebPage
     var onDismiss: () -> Void = {}
+    var onClosed: () -> Void = {}
     private var look: Look?
     private var shouldShow = false
     private var hideWork: DispatchWorkItem?
@@ -48,7 +49,7 @@ final class OverlayPanel: NSPanel {
 
         page.onReady = { [weak self] in
             guard let self else { return }
-            if shouldShow { sendLook(type: "show", fadeInMs: 0) } else { page.post(SimpleMessage(type: "pause")) }
+            if shouldShow { sendLook(type: "show", fadeInMs: look?.fadeInMs ?? 0) } else { page.post(SimpleMessage(type: "pause")) }
         }
     }
 
@@ -78,16 +79,16 @@ final class OverlayPanel: NSPanel {
         shouldShow = false
         page.post(SimpleMessage(type: "fadeOut", durationMs: max(50, ms)))
         hideWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.hideNow() }
+        let work = DispatchWorkItem { [weak self] in self?.closeNow() }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(60, ms + 40)), execute: work)
     }
 
-    func hideNow() {
+    func closeNow() {
         shouldShow = false
         hideWork?.cancel()
-        page.post(SimpleMessage(type: "pause"))
-        orderOut(nil)
+        close()
+        onClosed()
     }
 
     private func sendLook(type: String, fadeInMs: Int) {

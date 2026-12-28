@@ -26,8 +26,7 @@ final class SelfTest {
     func start() {
         Task { @MainActor in
             await run()
-            await pause(6)
-            memory("waiting")
+            await checkBrowserEnds()
             print(failures == 0 ? "SELF-TEST PASS" : "SELF-TEST FAIL: \(failures) problem(s)")
             exit(failures == 0 ? 0 : 1)
         }
@@ -46,7 +45,7 @@ final class SelfTest {
         memory("after the start")
         delegate.openSettings()
         await pause(3)
-        let settings = delegate.settings
+        guard let settings = delegate.settings else { return check(false, "settings window opens") }
         check(settings.isVisible && settings.page.isReady, "settings window is open and loaded")
         for tab in ["display", "scene", "guards", "about"] {
             await evaluate(settings.page, "document.querySelector('[data-tab=\(tab)]').click()")
@@ -93,7 +92,7 @@ final class SelfTest {
         check(!overlay.isKeyWindow, "overlay does not take the keyboard")
         capture("screen-asleep")
         await moveCursor()
-        check(!overlay.isVisible, "moving the pointer wakes the display")
+        check(!isAsleep(key), "moving the pointer wakes the display")
 
         // Sleep on its own after the shortest timeout, then wake again.
         await evaluate(settings.page, "document.getElementById('btn-pause').click()")
@@ -102,14 +101,51 @@ final class SelfTest {
         check(delegate.config.monitor(key).timeoutSeconds == 5 && !delegate.config.globalPaused, "timeout of 5 seconds is saved")
         await moveCursor()
         await pause(3)
-        check(!overlay.isVisible, "still awake after 3 seconds")
+        check(!isAsleep(key), "still awake after 3 seconds")
         await pause(4.5)
-        check(overlay.isVisible, "sleeps on its own after 5 seconds")
+        check(isAsleep(key), "sleeps on its own after 5 seconds")
         await moveCursor()
-        check(!overlay.isVisible, "wakes again")
+        check(!isAsleep(key), "wakes again")
+        await evaluate(settings.page, "document.getElementById('btn-pause').click()")
+        await pause(0.3)
         settings.performClose(nil)
-        check(!settings.isVisible, "closing settings hides the window")
+        check(delegate.settings == nil, "closing settings closes the window")
         check(ConfigStore(url: delegate.store.url).load() == delegate.config, "settings file reads back the same")
+    }
+
+    private func isAsleep(_ key: String) -> Bool { delegate.overlays[key]?.isVisible == true }
+
+    /// Nothing is on screen: the pages must be gone, and come back each time they are needed.
+    private func checkBrowserEnds() async {
+        guard let key = delegate.displays.first?.key else { return }
+        check(delegate.settings == nil && delegate.overlays.isEmpty, "every window is closed")
+        await pause(6)
+        let left = memory("waiting")
+        check(!left.contains { $0.contains("WebContent") }, "no page is left in memory: \(left)")
+        for turn in 1...4 {
+            delegate.preview(key)
+            await pause(2.5)
+            let frames = await evaluate(delegate.overlays[key]?.page, "calmFrames") as? Int ?? 0
+            check(isAsleep(key) && frames > 0, "sleep \(turn) after the browser ended draws (\(frames) frames)")
+            delegate.sleepIdleOrWake()
+            await pause(1)
+            check(delegate.overlays.isEmpty, "and wake \(turn) closes the overlay")
+        }
+        delegate.preview(key) // Woken while the page still loads.
+        await pause(0.05)
+        delegate.sleepIdleOrWake()
+        delegate.openSettings() // Closed while it still loads.
+        await pause(0.05)
+        delegate.settings?.performClose(nil)
+        await pause(2)
+        delegate.openSettings()
+        await pause(3)
+        let cards = await evaluate(delegate.settings?.page, "document.querySelectorAll('.scene-card').length") as? Int
+        check(cards == 8, "settings open again with every scene: \(cards ?? -1)")
+        delegate.settings?.performClose(nil)
+        await pause(6)
+        let leftAgain = memory("waiting again")
+        check(!leftAgain.contains { $0.contains("WebContent") }, "no page is left again: \(leftAgain)")
     }
 
     /// Prints the memory of the app and of all WebKit processes, as Activity Monitor counts it. Returns the names of WebKit's.
@@ -163,7 +199,8 @@ final class SelfTest {
         await pause(1)
     }
 
-    @discardableResult private func evaluate(_ page: WebPage, _ script: String) async -> Any? {
+    @discardableResult private func evaluate(_ page: WebPage?, _ script: String) async -> Any? {
+        guard let page else { return nil }
         do { return try await page.webView.evaluateJavaScript("(() => { const r = (\(script)); return r === undefined ? null : r; })()") } catch {
             check(false, "script failed: \(error.localizedDescription) in \(script.prefix(80))")
             return nil

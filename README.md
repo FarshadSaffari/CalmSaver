@@ -1,6 +1,6 @@
 # CalmSaver
 
-> **In development.** `v0.1.1` is an early version. You can [download it](https://github.com/FarshadSaffari/CalmSaver/releases) or build it from source.
+> **In development.** `v0.1.2` is an early version. You can [download it](https://github.com/FarshadSaffari/CalmSaver/releases) or build it from source.
 
 CalmSaver is a screensaver for desks with more than one monitor. Each display has its own idle timer. The screens you are not using fade to black-and-white topographic lines, and the one you are working on stays awake.
 
@@ -10,7 +10,7 @@ CalmSaver is a project by FS Kynd, a small design practice for calm technology.
 
 ## Download
 
-1. Get `CalmSaver-v0.1.1-win-x64-setup.exe` from the [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) and open it. It installs for your user only, so it needs no administrator rights.
+1. Get `CalmSaver-v0.1.2-win-x64-setup.exe` from the [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) and open it. It installs for your user only, so it needs no administrator rights.
 2. Windows may show a blue warning, because the app is not signed. Choose **More info**, then **Run anyway**.
 3. CalmSaver lives in the system tray, next to the clock.
 
@@ -20,12 +20,16 @@ To update, open **About** in the settings window and click **Check for updates**
 
 ### Mac and Linux (test versions)
 
-The [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) also has first test versions for Mac and Linux. They pass automated tests, but nobody has tried them on a real Mac or Linux PC yet. If something does not work, please [open an issue](https://github.com/FarshadSaffari/CalmSaver/issues).
+There are first test versions for Mac and Linux on the [0.1.1 release page](https://github.com/FarshadSaffari/CalmSaver/releases/tag/v0.1.1). They pass automated tests, but nobody has tried them on a real Mac or Linux PC yet. If something does not work, please [open an issue](https://github.com/FarshadSaffari/CalmSaver/issues).
 
 - **Mac** (macOS 14 or later): `CalmSaver-v0.1.1-mac-test.zip`. macOS blocks it the first time, so read [how to install it](https://github.com/FarshadSaffari/CalmSaver/blob/mac/mac/README.md#install).
 - **Linux** (Ubuntu 22.04 or later, Debian 12 or later, Linux Mint): `CalmSaver-v0.1.1-linux-test.deb`. On Ubuntu's standard desktop, any input wakes all the screens. See [what works where](https://github.com/FarshadSaffari/CalmSaver/blob/mac/linux/README.md#what-works-where).
 
 The rest of this page is about the Windows version.
+
+### New tab extension (not in a store yet)
+
+The same scenes and a clock on every new tab in Chrome or Edge. It asks for no permissions. To try it, run `packaging\build-newtab.ps1`, open `chrome://extensions` or `edge://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `dist\CalmSaver-NewTab`. It has been tested in Edge only.
 
 ## Why it exists
 
@@ -90,7 +94,9 @@ The first two checks are per display. The others keep every display awake. You c
 
 Scenes run at 30 FPS by default, and you can choose 60 or the native rate of the display. `elevation-horizon` and `scanning-ribbons` are the heavy ones, so they render at 67% resolution to use less GPU power.
 
-## Current status (`v0.1.1`)
+While no screen sleeps and settings are closed, CalmSaver is one small process: 12 to 22 MB of memory on the PC it was tested on. The part that draws the lines starts when a screen goes to sleep, so the screen is black for about half a second first.
+
+## Current status (`v0.1.2`)
 
 What has been tested so far:
 

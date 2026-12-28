@@ -7,10 +7,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <ApplicationIcon>CalmSaver.ico</ApplicationIcon>
     <AssemblyName>CalmSaver</AssemblyName>
     <RootNamespace>CalmSaver</RootNamespace>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <Authors>Farshad Saffari</Authors>
     <Description>Per-monitor Windows system-tray topographic wave screensaver</Description>
   </PropertyGroup>

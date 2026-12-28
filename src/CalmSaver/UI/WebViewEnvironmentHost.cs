@@ -5,55 +5,36 @@ namespace CalmSaver.UI;
 internal static class WebViewEnvironmentHost
 {
     public const string VirtualHostName = "app.calmsaver.local";
-    private static readonly SemaphoreSlim InitLock = new(1, 1);
-    private static CoreWebView2Environment? _environment;
+    private static Task<CoreWebView2Environment>? _environment; // UI thread only.
 
-    public static async Task<CoreWebView2Environment> GetEnvironmentAsync()
+    public static Task<CoreWebView2Environment> GetEnvironmentAsync()
     {
-        if (_environment is not null)
+        if (_environment is null || _environment.IsFaulted)
         {
-            return _environment;
+            _environment = CreateEnvironmentAsync();
         }
-
-        await InitLock.WaitAsync();
-        try
-        {
-            if (_environment is not null)
-            {
-                return _environment;
-            }
-
-            string userDataDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "CalmSaver",
-                "WebView2");
-            Directory.CreateDirectory(userDataDir);
-
-            _environment = await CoreWebView2Environment.CreateAsync(
-                browserExecutableFolder: null,
-                userDataFolder: userDataDir,
-                // Chromium blocks WebGL for a site after repeated GPU crashes, which would leave overlays black
-                // until restart. Only the bundled local pages run here, so that block is not needed.
-                options: new CoreWebView2EnvironmentOptions("--disable-domain-blocking-for-3d-apis"));
-            return _environment;
-        }
-        finally
-        {
-            InitLock.Release();
-        }
+        return _environment;
     }
 
     public static void ResetEnvironment()
     {
-        InitLock.Wait();
-        try
-        {
-            _environment = null;
-        }
-        finally
-        {
-            InitLock.Release();
-        }
+        _environment = null;
+    }
+
+    private static Task<CoreWebView2Environment> CreateEnvironmentAsync()
+    {
+        string userDataDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CalmSaver",
+            "WebView2");
+        Directory.CreateDirectory(userDataDir);
+
+        return CoreWebView2Environment.CreateAsync(
+            browserExecutableFolder: null,
+            userDataFolder: userDataDir,
+            // Chromium blocks WebGL for a site after repeated GPU crashes, which would leave overlays black
+            // until restart. Only the bundled local pages run here, so that block is not needed.
+            options: new CoreWebView2EnvironmentOptions("--disable-domain-blocking-for-3d-apis"));
     }
 
     public static void ConfigureVirtualHost(CoreWebView2 core, bool allowDevTools = false)

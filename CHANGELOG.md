@@ -2,6 +2,18 @@
 
 All notable changes to CalmSaver are documented in this file.
 
+## [0.1.2] - 2026-12-28
+
+### Added
+
+- New tab extension for Chrome and Edge, in `src/NewTab`. It shows a scene and a clock on every new tab and asks for no permissions. Build it with `packaging/build-newtab.ps1`. It is not in the Chrome Web Store yet.
+
+### Changed
+
+- CalmSaver closes its browser when no screensaver or settings window is open. Waiting in the tray now takes about 12 to 22 MB of memory in one process. It was about 118 MB in nine processes.
+- `scanning-ribbons` needs about a quarter of the GPU time it did, and `elevation-horizon` about 40%. The picture is the same.
+- The screen stays black for about half a second before the lines appear, because the browser starts at that moment.
+
 ## [0.1.1] - 2026-12-26
 
 ### Added
@@ -14,7 +26,7 @@ All notable changes to CalmSaver are documented in this file.
 
 ### Changed
 
-- License changed from MIT to GPL-3.0. Version 0.1.0 stays under MIT.
+- License changed from MIT to GPL-3.0.
 - Playing media keeps only the display that shows the player awake. A minimized or covered player keeps none. Before, any playing media kept every display awake.
 - Moved from .NET 8, which no longer gets security updates, to .NET 10.
 

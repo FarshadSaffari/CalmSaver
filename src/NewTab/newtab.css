@@ -1,0 +1,95 @@
+:root {
+  --panel: #141517;
+  --border: #25272b;
+  --ink: #f2f2f0;
+  --ink-secondary: #8e9299;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: var(--ink);
+  font: 13px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#settings-button {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--ink-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+#settings-button:hover {
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+#settings {
+  inset: 56px 16px auto auto;
+  box-sizing: border-box;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 72px);
+  overflow: auto;
+  padding: 8px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+#settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+}
+
+#settings select {
+  max-width: 190px;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #1b1c1f;
+  color: inherit;
+  font: inherit;
+}
+
+#settings input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+}
+
+#settings p {
+  margin: 8px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--ink-secondary);
+}
+
+#settings a {
+  margin-right: 12px;
+  white-space: nowrap;
+  color: var(--ink);
+}

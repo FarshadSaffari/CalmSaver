@@ -1,27 +1,25 @@
 An early version of CalmSaver, by [FS Kynd](https://www.farshad-saffari.com/index.php/fs-kynd-philosophy/). It is still in development.
 
 ## Install
-1. Download `CalmSaver-v0.1.1-win-x64-setup.exe` below and open it.
+1. Download `CalmSaver-v0.1.2-win-x64-setup.exe` below and open it.
 2. Windows may show a blue warning, because the app is not signed. Choose **More info**, then **Run anyway**.
 3. CalmSaver lives in the system tray, next to the clock.
 
 If you prefer not to install anything, download the zip, unzip the whole folder and open `CalmSaver.exe`.
 
-Coming from 0.1.0? Quit CalmSaver from the tray first. Your settings stay.
+Coming from an older version? Quit CalmSaver from the tray first. Your settings stay.
 
 You need 64-bit Windows 10 (build 19041 or later) or Windows 11, and the Microsoft Edge WebView2 Runtime, which comes with Windows 11. You don't need to install .NET.
 
 ## New
-- Four more scenes: Shoreline, Low Sun, Rain on Still Water and Moon Over Water. There are eight now.
-- An installer.
-- An About page with credits, links and a **Check for updates** button. It contacts GitHub only when you click it.
+- Much less memory. While it waits in the tray, CalmSaver now takes 12 to 22 MB instead of about 118 MB, measured on one PC.
+- Scanning Ribbons needs about a quarter of the graphics power it did, and Elevation Horizon about 40%. They look the same.
+- A new tab extension for Chrome and Edge, as source code for now. The [README](https://github.com/FarshadSaffari/CalmSaver#new-tab-extension-not-in-a-store-yet) says how to try it.
 
-## Changed
-- Music or video keeps only the screen that shows the player awake. A minimized or covered player no longer blocks the other screens.
-- CalmSaver is now under the GPL-3.0 license. Version 0.1.0 stays under MIT.
+## Good to know
+A screen that goes to sleep is black for about half a second before the lines appear, because the part that draws them starts only then.
 
-## Fixed
-- Screens no longer stay black after the graphics crash several times.
-- Switching scenes while a screen is loading always shows the last one you picked.
+## Mac and Linux
+This version is for Windows only. The Mac and Linux test versions are still 0.1.1, on the [0.1.1 page](https://github.com/FarshadSaffari/CalmSaver/releases/tag/v0.1.1). If one of them tells you there is a newer version, you can ignore it for now.
 
 Not tested yet: unplugging a monitor while it sleeps, and running for many hours.

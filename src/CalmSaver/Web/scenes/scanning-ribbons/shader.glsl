@@ -95,9 +95,12 @@ void main() {
   float contrastScale = mix(0.55, 1.0, u_contrast);
 
   float col = 0.0;
+  float visible = 1.0; // How much of this pixel the nearer ribbons leave open.
 
-  for (int i = 0; i < MAX_SLICES; i++) {
-    if (i >= activeSlices) break;
+  // Nearest ribbon first, so the loop can stop once the pixel is covered.
+  for (int n = 0; n < MAX_SLICES; n++) {
+    int i = activeSlices - 1 - n;
+    if (i < 0 || visible <= 0.0) break;
 
     float depthT = float(i) / float(activeSlices - 1);
     float zInv = 1.0 / ((1.0 - depthT) / zFar + depthT / zNear);
@@ -118,6 +121,18 @@ void main() {
     float zSample = zF + travel;
     float yw = ribbonHeight(xw, zSample, phase, ampScale);
     zCam = -(yw - camY) * sinP + zF * cosP;
+
+    // The second look moves the ribbon by at most this much, so skip it when the pixel is farther away.
+    float halfPx = 0.5 * H / (tanHalfVfov * zCam);
+    float roughDy = py - 0.5 * H + ((yw - camY) * cosP + zF * sinP) * halfPx;
+    float maxMove = 1.4 * ampScale * abs(uPx * yw * sinP) * halfPx + 6.0;
+    if (roughDy < -maxMove) {
+      continue;
+    }
+    if (roughDy > maxMove) {
+      break;
+    }
+
     xw = uPx * zCam;
     yw = ribbonHeight(xw, zSample, phase, ampScale);
     zCam = -(yw - camY) * sinP + zF * cosP;
@@ -130,9 +145,6 @@ void main() {
     if (dy < -4.0) {
       continue;
     }
-
-    float occlude = smoothstep(-0.65, 0.65, dy);
-    col *= (1.0 - occlude);
 
     if (abs(dy) < 5.0) {
       float xwR = uPxNext * zCam;
@@ -152,8 +164,11 @@ void main() {
       float crestBoost = clamp((yw - 0.8) * 0.10, 0.0, 0.16);
       float lum = clamp(baseLum + crestBoost * (0.4 + 0.6 * depthT), 0.0, 0.96) * contrastScale;
 
-      col = mix(col, lum, stroke);
+      col += visible * lum * stroke;
+      visible *= 1.0 - stroke;
     }
+
+    visible *= 1.0 - smoothstep(-0.65, 0.65, dy);
   }
 
   float linear = col * u_opacity;

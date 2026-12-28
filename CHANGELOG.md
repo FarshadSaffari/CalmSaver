@@ -4,6 +4,10 @@ All notable changes to CalmSaver are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- New tab extension for Chrome and Edge, in `src/NewTab`. It shows a scene and a clock on every new tab and asks for no permissions. Build it with `packaging/build-newtab.ps1`. It is not in the Chrome Web Store yet.
+
 ### Changed
 
 - CalmSaver closes its browser when no screensaver or settings window is open. Waiting in the tray now takes about 12 to 22 MB of memory in one process. It was about 118 MB in nine processes.

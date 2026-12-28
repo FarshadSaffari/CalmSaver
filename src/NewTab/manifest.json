@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "CalmSaver New Tab",
+  "version": "0.1.0",
+  "description": "Slow black-and-white line scenes and a clock on every new tab. By FS Kynd.",
+  "homepage_url": "https://www.farshad-saffari.com/index.php/portfolio/calmsaver/",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  }
+}

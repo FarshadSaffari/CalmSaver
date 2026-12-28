@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="dark" />
+  <title>New Tab</title>
+  <link rel="stylesheet" href="shared/overlays.css" />
+  <link rel="stylesheet" href="newtab.css" />
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="overlay"></div>
+
+  <button type="button" id="settings-button" popovertarget="settings">Settings</button>
+
+  <form id="settings" popover aria-label="CalmSaver New Tab settings">
+    <label>Scene
+      <select name="scene">
+        <option value="random">A different one each tab</option>
+        <option value="cartographic-drift">Cartographic Drift</option>
+        <option value="elevation-horizon">Elevation Horizon (heavy)</option>
+        <option value="scanning-ribbons">Scanning Ribbons (heavy)</option>
+        <option value="silken-interference">Silken Interference</option>
+        <option value="shoreline">Shoreline</option>
+        <option value="low-sun">Low Sun</option>
+        <option value="rain-on-still-water">Rain on Still Water</option>
+        <option value="moon-over-water">Moon Over Water</option>
+      </select>
+    </label>
+    <label>Clock
+      <select name="clock">
+        <option value="digital-calendar">Time and calendar</option>
+        <option value="analog">Analog</option>
+        <option value="none">None</option>
+      </select>
+    </label>
+    <label>Position
+      <select name="position">
+        <option value="bottom-left">Bottom left</option>
+        <option value="center">Center</option>
+        <option value="bottom-right">Bottom right</option>
+      </select>
+    </label>
+    <label>24-hour time <input type="checkbox" name="use24Hour" /></label>
+    <label>Show seconds <input type="checkbox" name="showSeconds" /></label>
+    <p>
+      CalmSaver is also an app that gives each monitor its own screensaver timer.
+      <a href="https://www.farshad-saffari.com/index.php/portfolio/calmsaver/">See the app</a>
+      <a href="https://github.com/FarshadSaffari/CalmSaver">Source code</a>
+    </p>
+  </form>
+
+  <script type="module" src="newtab.js"></script>
+</body>
+</html>

@@ -2,6 +2,14 @@
 
 All notable changes to CalmSaver are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- CalmSaver closes its browser when no screensaver or settings window is open. Waiting in the tray now takes about 12 to 22 MB of memory in one process. It was about 118 MB in nine processes.
+- `scanning-ribbons` needs about a quarter of the GPU time it did, and `elevation-horizon` about 40%. The picture is the same.
+- The screen stays black for about half a second before the lines appear, because the browser starts at that moment.
+
 ## [0.1.1] - 2026-12-26
 
 ### Added

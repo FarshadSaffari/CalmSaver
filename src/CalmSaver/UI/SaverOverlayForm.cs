@@ -29,6 +29,7 @@ internal sealed class SaverOverlayForm : Form
 
     public event EventHandler? DismissRequested;
     public event EventHandler? BrowserProcessExited;
+    public event EventHandler? FadedOut;
 
     public SaverOverlayForm(string monitorKey)
     {
@@ -53,8 +54,8 @@ internal sealed class SaverOverlayForm : Form
             _hideTimer.Stop();
             if (!_shouldBeVisible)
             {
-                PostToWeb(new { type = "pause" });
                 Hide();
+                FadedOut?.Invoke(this, EventArgs.Empty);
             }
         };
 
@@ -165,18 +166,6 @@ internal sealed class SaverOverlayForm : Form
         _hideTimer.Stop();
         _hideTimer.Interval = Math.Max(60, fadeOutMs + 40);
         _hideTimer.Start();
-    }
-
-    public void HideImmediately()
-    {
-        _shouldBeVisible = false;
-        _pendingShowMessageJson = null;
-        _hideTimer.Stop();
-        if (Visible)
-        {
-            PostToWeb(new { type = "pause" });
-            Hide();
-        }
     }
 
     private async Task InitializeWebViewAsync()

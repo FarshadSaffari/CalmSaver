@@ -106,14 +106,21 @@ void main() {
   const int MAX_STEPS = 96;
   float t = 2.6;
   float tPrev = t;
+  float tClear = 0.0; // The ray cannot meet the terrain before this distance.
+  float hMax = min(1.32 + 2.34 * ampScale, 3.65);
+  float maxSlope = 0.95 * ampScale; // Steeper than the terrain gets.
+  float closing = maxSlope * length(rd.xz) - rd.y;
   bool hit = false;
 
   for (int i = 0; i < MAX_STEPS; i++) {
     vec3 p = camPos + rd * t;
-    float h = terrainH(p.xz, phase, ampScale);
-    if (p.y <= h) {
-      hit = true;
-      break;
+    if (p.y <= hMax && t >= tClear) {
+      float h = terrainH(p.xz, phase, ampScale);
+      if (p.y <= h) {
+        hit = true;
+        break;
+      }
+      tClear = t + (p.y - h) / closing;
     }
     tPrev = t;
     t += 0.065 + 0.024 * t;

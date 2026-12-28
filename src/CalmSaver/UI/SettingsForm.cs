@@ -77,16 +77,6 @@ internal sealed class SettingsForm : Form
             }
         };
 
-        FormClosing += (_, e) =>
-        {
-            if (e.CloseReason == CloseReason.UserClosing)
-            {
-                e.Cancel = true;
-                PostMessage(new { type = "pausePreview" });
-                Hide();
-            }
-        };
-
         _ = InitializeWebViewAsync();
     }
 

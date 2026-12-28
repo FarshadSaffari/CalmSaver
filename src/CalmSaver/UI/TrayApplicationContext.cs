@@ -23,7 +23,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly ToolStripMenuItem _startupMenuItem;
     private readonly ToolStripMenuItem _sleepIdleMenuItem;
 
-    private SettingsForm _settingsForm;
+    // The settings window and the overlays exist only while they are on screen. Each one needs a browser,
+    // and the browser is nearly all of the memory CalmSaver uses.
+    private SettingsForm? _settingsForm;
+    private Rectangle _settingsBounds;
     private readonly Dictionary<string, SaverOverlayForm> _overlays = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Windows.Forms.Timer _tickTimer;
     private readonly EventWaitHandle _showSettingsEvent;
@@ -106,8 +109,6 @@ internal sealed class TrayApplicationContext : ApplicationContext
         };
         _notifyIcon.DoubleClick += (_, _) => OpenSettings();
 
-        _settingsForm = CreateSettingsForm();
-
         _hotkeyService.HotkeyPressed += (_, _) => SleepIdleOrWake();
         _hotkeyService.SetEnabled(_config.HotkeyEnabled);
         UpdateSleepMenuText();
@@ -148,6 +149,18 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private SettingsForm CreateSettingsForm()
     {
         var form = new SettingsForm(_trayIcon, BuildStateSnapshot);
+        if (Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(_settingsBounds)))
+        {
+            form.StartPosition = FormStartPosition.Manual;
+            form.Bounds = _settingsBounds;
+        }
+
+        form.FormClosed += (_, _) =>
+        {
+            _settingsBounds = form.WindowState == FormWindowState.Normal ? form.Bounds : form.RestoreBounds;
+            _settingsForm = null;
+            ReleaseBrowserIfUnused();
+        };
 
         form.MonitorConfigUpdated += (monitorKey, updated) =>
         {
@@ -259,16 +272,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
         form.TogglePauseRequested += TogglePause;
         form.BrowserProcessExited += () =>
         {
-            bool wasVisible = !_settingsForm.IsDisposed && _settingsForm.Visible;
-            if (!_settingsForm.IsDisposed)
-            {
-                _settingsForm.Dispose();
-            }
+            form.Dispose();
             _settingsForm = CreateSettingsForm();
-            if (wasVisible)
-            {
-                _settingsForm.BringToFrontAndFocus();
-            }
+            _settingsForm.BringToFrontAndFocus();
         };
 
         return form;
@@ -306,7 +312,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 ownHandles.Add(overlay.OverlayHandle);
             }
         }
-        if (!_settingsForm.IsDisposed && _settingsForm.IsHandleCreated)
+        if (_settingsForm is { IsHandleCreated: true })
         {
             ownHandles.Add(_settingsForm.Handle);
         }
@@ -341,7 +347,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _lastSnapshots = tick.Snapshots;
 
-        if (!_settingsForm.IsDisposed && _settingsForm.Visible && (forceUiPush || !_hasPushedUi || (nowMs - _lastUiPushMs) >= 900))
+        if (_settingsForm is { Visible: true } && (forceUiPush || !_hasPushedUi || (nowMs - _lastUiPushMs) >= 900))
         {
             _hasPushedUi = true;
             _lastUiPushMs = nowMs;
@@ -359,6 +365,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 _idleTracker.WakeMonitor(monitorKey, Environment.TickCount64);
                 ProcessIdleTick(Environment.TickCount64, forceUiPush: true);
             };
+            form.FadedOut += (_, _) => CloseOverlay(monitorKey);
             form.BrowserProcessExited += (_, _) =>
             {
                 if (_overlays.TryGetValue(monitorKey, out var dead) && ReferenceEquals(dead, form))
@@ -384,6 +391,24 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _overlays[monitorKey] = form;
         }
         return form;
+    }
+
+    private void CloseOverlay(string monitorKey)
+    {
+        if (_overlays.Remove(monitorKey, out var overlay))
+        {
+            overlay.Dispose();
+        }
+        ReleaseBrowserIfUnused();
+    }
+
+    private void ReleaseBrowserIfUnused()
+    {
+        if (_overlays.Count == 0 && _settingsForm is null)
+        {
+            // The browser exits with its last window, so the next window needs a new environment.
+            WebViewEnvironmentHost.ResetEnvironment();
+        }
     }
 
     private void SleepIdleOrWake()
@@ -423,20 +448,14 @@ internal sealed class TrayApplicationContext : ApplicationContext
         StartupService.SetEnabled(next);
         _startupMenuItem.Checked = StartupService.IsEnabled();
         _configService.Save(_config);
-        if (!_settingsForm.IsDisposed)
-        {
-            _settingsForm.PushState();
-        }
+        _settingsForm?.PushState();
     }
 
     private void OpenSettings()
     {
         _displays = _displayService.GetDisplays();
         EnsureMonitorConfigsExist();
-        if (_settingsForm.IsDisposed)
-        {
-            _settingsForm = CreateSettingsForm();
-        }
+        _settingsForm ??= CreateSettingsForm();
         _settingsForm.BringToFrontAndFocus();
     }
 
@@ -460,9 +479,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 {
                     _sessionLocked = true;
                     _idleTracker.WakeAll(Environment.TickCount64);
-                    foreach (var overlay in _overlays.Values)
+                    foreach (string key in _overlays.Keys.ToList())
                     {
-                        overlay.HideImmediately();
+                        CloseOverlay(key);
                     }
                 }
                 else if (e.Reason == SessionSwitchReason.SessionUnlock)
@@ -493,8 +512,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 var activeKeys = new HashSet<string>(_displays.Select(d => d.MonitorKey), StringComparer.OrdinalIgnoreCase);
                 foreach (var stale in _overlays.Keys.Where(k => !activeKeys.Contains(k)).ToList())
                 {
-                    _overlays[stale].Dispose();
-                    _overlays.Remove(stale);
+                    CloseOverlay(stale);
                 }
 
                 // Reposition currently sleeping overlays to match updated resolution/arrangement.
@@ -510,10 +528,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 }
 
                 ProcessIdleTick(Environment.TickCount64, forceUiPush: true);
-                if (!_settingsForm.IsDisposed && _settingsForm.Visible)
-                {
-                    _settingsForm.PushState();
-                }
+                _settingsForm?.PushState();
             });
         }
         catch
@@ -673,10 +688,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             overlay.Dispose();
         }
         _overlays.Clear();
-        if (!_settingsForm.IsDisposed)
-        {
-            _settingsForm.Dispose();
-        }
+        _settingsForm?.Dispose();
         _uiMarshaler.Dispose();
         _trayIcon.Dispose();
         base.ExitThreadCore();

@@ -27,6 +27,7 @@ except (ValueError, ImportError):
 APP_ID = "com.farshad_saffari.CalmSaver"
 TICK_MS = 150
 STATUS_PUSH_MS = 900
+FOCUS_SETTLE_MS = 1000
 RELEASE_MS = 1000  # A closed page still finishes its last messages.
 RELEASES_API = "https://api.github.com/repos/FarshadSaffari/CalmSaver/releases?per_page=20"
 # The page sends only a key, so it can never make the app open any other address.
@@ -81,6 +82,7 @@ class App(Gtk.Application):
         self._tracker = IdleTracker()
         self._snapshots = []
         self._focused = None
+        self._ignore_focus_until = 0
         self._last_push = 0
         self._locked = False
 
@@ -136,8 +138,11 @@ class App(Gtk.Application):
         now = now_ms()
         if self.desktop.poll_input() or self._focused is None:
             self._focused = self.desktop.focused_display(self.displays)
+        # Closing settings can move the focus to a window behind a screensaver. Nobody chose that display,
+        # so the click or key that did it counts for the display with the cursor.
+        focused = self._focused if now >= self._ignore_focus_until else None
         cursor = self.desktop.pointer()
-        result = self._tracker.update(now, self.displays, self.config, cursor, self._display_at(cursor), self._focused,
+        result = self._tracker.update(now, self.displays, self.config, cursor, self._display_at(cursor), focused,
                                       self.desktop.input_count, self.desktop.guards(self.displays, self.config["guards"]),
                                       self.desktop.whole_desk)
         for display in result.to_sleep:
@@ -254,6 +259,7 @@ class App(Gtk.Application):
             self.page.close()
             self.window.destroy()
             self.window = self.page = None
+            self._ignore_focus_until = now_ms() + FOCUS_SETTLE_MS
             GLib.timeout_add(RELEASE_MS, self._release_browser_if_unused)
         return True  # It is closed already, and CalmSaver keeps running.
 

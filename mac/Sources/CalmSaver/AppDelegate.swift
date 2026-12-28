@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
     private static let tickSeconds = 0.15
     private static let statusPushMs = 900
+    private static let focusSettleMs = 1000
     private static let releasesAPI = URL(string: "https://api.github.com/repos/FarshadSaffari/CalmSaver/releases?per_page=20")!
     // The page sends only a key, so it can never make the app open any other address.
     private static let links = [
@@ -59,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let input = InputWatcher()
     private lazy var hotkey: Hotkey = Hotkey { [weak self] in self?.sleepIdleOrWake() }
     private var focusedKey: String?
+    private var ignoreFocusUntilMs = 0
     private var snapshots: [DisplaySnapshot] = []
     private var lastPushMs = 0
     private var isLocked = false
@@ -106,11 +108,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !isLocked else { return }
         let now = nowMs
         if input.poll() || focusedKey == nil { focusedKey = Guards.focusedDisplay(displays) }
+        // Closing settings can move the focus to a window behind a screensaver. Nobody chose that display,
+        // so the click or key that did it counts for the display with the cursor.
+        let chosenKey = now >= ignoreFocusUntilMs ? focusedKey : nil
         let cursor = input.cursor
         let result = tracker.update(IdleInput(
             nowMs: now, displays: displays, config: config, cursor: cursor,
             cursorKey: displays.first { $0.frame.contains(cursor) }?.key,
-            focusedKey: focusedKey, inputCount: input.count,
+            focusedKey: chosenKey, inputCount: input.count,
             blockReasons: guards.reasons(displays, config.guards, nowMs: now)))
 
         result.toSleep.forEach { showOverlay(on: $0, fadeInMs: config.fadeInMs) }
@@ -243,6 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self, let window else { return }
             settingsFrame = window.frame
             settings = nil
+            ignoreFocusUntilMs = nowMs + Self.focusSettleMs
             DispatchQueue.main.async { withExtendedLifetime(window) {} } // AppKit still uses it until this turn ends.
         }
         window.page.onMessage = { [weak self] in self?.handle($0) }

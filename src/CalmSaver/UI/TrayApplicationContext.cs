@@ -8,6 +8,8 @@ namespace CalmSaver.UI;
 
 internal sealed class TrayApplicationContext : ApplicationContext
 {
+    private const int FocusSettleMs = 1000;
+
     private readonly ConfigService _configService;
     private readonly SceneCatalogService _sceneCatalog;
     private readonly IReadOnlyList<SceneManifest> _scenes;
@@ -27,6 +29,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     // and the browser is nearly all of the memory CalmSaver uses.
     private SettingsForm? _settingsForm;
     private Rectangle _settingsBounds;
+    private long _ignoreFocusUntilMs;
     private readonly Dictionary<string, SaverOverlayForm> _overlays = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Windows.Forms.Timer _tickTimer;
     private readonly EventWaitHandle _showSettingsEvent;
@@ -159,6 +162,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             _settingsBounds = form.WindowState == FormWindowState.Normal ? form.Bounds : form.RestoreBounds;
             _settingsForm = null;
+            _ignoreFocusUntilMs = Environment.TickCount64 + FocusSettleMs;
             ReleaseBrowserIfUnused();
         };
 
@@ -301,7 +305,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
         Win32.GetLastInputInfo(ref lii);
 
         string? cursorMonitorKey = DisplayService.GetMonitorKeyForPoint(pt.X, pt.Y, _displays);
-        string? focusedMonitorKey = DisplayService.GetMonitorKeyForForegroundWindow(_displays);
+        // Closing settings moves the focus, maybe to a window behind a screensaver, and an overlay can hold it too.
+        // Nobody chose that display, so the click or key that did it counts for the display with the cursor.
+        IntPtr foreground = Win32.GetForegroundWindow();
+        bool focusWasChosen = nowMs >= _ignoreFocusUntilMs && !_overlays.Values.Any(o => o.OverlayHandle == foreground);
+        string? focusedMonitorKey = focusWasChosen ? DisplayService.GetMonitorKeyForForegroundWindow(_displays) : null;
 
         var sleepingSet = _idleTracker.GetSleepingMonitors();
         var ownHandles = new HashSet<IntPtr>();

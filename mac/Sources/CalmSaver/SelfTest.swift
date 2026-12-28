@@ -26,6 +26,8 @@ final class SelfTest {
     func start() {
         Task { @MainActor in
             await run()
+            await pause(6)
+            memory("waiting")
             print(failures == 0 ? "SELF-TEST PASS" : "SELF-TEST FAIL: \(failures) problem(s)")
             exit(failures == 0 ? 0 : 1)
         }
@@ -41,6 +43,7 @@ final class SelfTest {
         check(!delegate.displays.isEmpty, "displays: " + delegate.displays.map { "\($0.index) \($0.name) \($0.frame) \($0.refreshHz) Hz" }.joined(separator: "; "))
         check(delegate.scenes.count == 8, "scenes: \(delegate.scenes.count)")
 
+        memory("after the start")
         delegate.openSettings()
         await pause(3)
         let settings = delegate.settings
@@ -80,6 +83,7 @@ final class SelfTest {
             }
         }
 
+        memory("settings and one scene open")
         await describe(settings.page, "settings")
         await compareWithPlainPicture(delegate.overlays[key]?.page)
         if let page = delegate.overlays[key]?.page { await describe(page, "overlay") }
@@ -106,6 +110,21 @@ final class SelfTest {
         settings.performClose(nil)
         check(!settings.isVisible, "closing settings hides the window")
         check(ConfigStore(url: delegate.store.url).load() == delegate.config, "settings file reads back the same")
+    }
+
+    /// Prints the memory of the app and of all WebKit processes, as Activity Monitor counts it. Returns the names of WebKit's.
+    @discardableResult private func memory(_ when: String) -> [String] {
+        let process = Process(), pipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/top")
+        process.arguments = ["-l", "1", "-stats", "pid,mem,command"]
+        process.standardOutput = pipe
+        try? process.run()
+        let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        let rows = text.split(separator: "\n").map { $0.split(separator: " ", maxSplits: 2).map { $0.trimmingCharacters(in: .whitespaces) } }
+            .filter { $0.count == 3 && ($0[0] == "\(getpid())" || $0[2].contains("WebKit")) }
+        print("memory: \(when): " + rows.map { "\($0[2]) \($0[1])" }.joined(separator: ", "))
+        return rows.map { $0[2] }.filter { $0.contains("WebKit") }
     }
 
     /// Shows whether this machine can put any WebGL picture on its screen, next to a normal one.

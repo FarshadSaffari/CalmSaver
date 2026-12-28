@@ -2,7 +2,7 @@
 import pathlib
 import re
 
-KEEP = re.compile(r"error:|FAIL|^ok |Ran \d|Executed \d|SELF-TEST|^Built|building package|Error|fatal|[Cc]rash|page error|CONSOLE|graphics:|skip ")
+KEEP = re.compile(r"error:|FAIL|^ok |Ran \d|Executed \d|SELF-TEST|^Built|building package|Error|fatal|[Cc]rash|page error|CONSOLE|graphics:|memory:|skip ")
 for file in sorted(pathlib.Path("log").glob("*.txt")):
     content = file.read_text(errors="replace")
     lines = [line for line in content.splitlines() if KEEP.search(line) and "WARNING" not in line and not re.match(r"\s*\d*\s*\|", line)]

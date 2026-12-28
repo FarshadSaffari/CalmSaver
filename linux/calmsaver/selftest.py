@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,30 @@ class SelfTest:
                               capture_output=True, text=True, check=True).stdout
         return float(mean)
 
+    def memory(self, when: str) -> list[str]:
+        """Prints the private memory of the app and its browser, and returns the names of the browser's processes."""
+        parents, names = {}, {}
+        for entry in Path("/proc").glob("[0-9]*/stat"):
+            try:
+                pid, rest = entry.read_text().split(" (", 1)
+            except OSError:
+                continue  # It ended meanwhile.
+            name, rest = rest.rsplit(") ", 1)
+            parents[int(pid)], names[int(pid)] = int(rest.split()[1]), name
+        family = [os.getpid()]
+        for pid in family:
+            family += [child for child, parent in parents.items() if parent == pid]
+        sizes = {}
+        for pid in family:
+            try:
+                lines = Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines()
+            except OSError:
+                continue
+            sizes[pid] = sum(int(line.split()[1]) for line in lines if line.startswith("Private_")) / 1024
+        print(f"memory: {when}: {sum(sizes.values()):.0f} MB private, "
+              + ", ".join(f"{names[pid]} {size:.0f}" for pid, size in sizes.items()), flush=True)
+        return [names[pid] for pid in sizes if names[pid].startswith("WebKit")]
+
     def move(self, display, offset: int) -> None:
         subprocess.run(["xdotool", "mousemove", str(display.rect.x + 200 + offset), str(display.rect.y + 220)], check=True)
         self.wait(0.7)
@@ -93,8 +118,10 @@ class SelfTest:
             lit = self.screen("first-scene")
             self.check(lit > 1, f"the first scene is drawn ({lit:.1f}% lit)")
             return
+        self.memory("after the start")
         self._check_settings()
         self._check_scenes()
+        self.memory("settings and one scene open")
         if app.desktop.whole_desk:
             self._check_whole_desk()
         elif len(app.displays) >= 2:
@@ -104,6 +131,9 @@ class SelfTest:
         app.close_settings()
         self.check(not app.window.get_visible(), "closing settings hides the window")
         self.check(ConfigStore(app.store.path).load() == app.config, "settings file reads back the same")
+        app.config["globalPaused"] = True
+        self.wait(4)
+        self.memory("waiting")
 
     def _check_settings(self) -> None:
         app = self.app

@@ -27,7 +27,7 @@ jobs:
         run: |
           mac/dist/CalmSaver.app/Contents/MacOS/CalmSaver --self-test "$PWD/self-test" > log/3-self-test.txt 2>&1 &
           pid=$!
-          ( sleep 150; kill -9 $pid 2>/dev/null ) &
+          ( sleep 240; kill -9 $pid 2>/dev/null ) &
           wait $pid
       - name: Show the results as annotations
         if: always()

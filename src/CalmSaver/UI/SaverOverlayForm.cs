@@ -39,7 +39,7 @@ internal sealed class SaverOverlayForm : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         BackColor = Color.Black;
-        TopMost = true;
+        // Topmost comes from CreateParams. The TopMost property would also take the keyboard focus when shown.
 
         _webView = new WebView2
         {

@@ -1,6 +1,6 @@
 # CalmSaver
 
-> **In development.** `v0.1.2` is an early version. You can [download it](https://github.com/FarshadSaffari/CalmSaver/releases) or build it from source.
+> **In development.** `v0.1.3` is an early version. You can [download it](https://github.com/FarshadSaffari/CalmSaver/releases) or build it from source.
 
 CalmSaver is a screensaver for desks with more than one monitor. Each display has its own idle timer. The screens you are not using fade to black-and-white topographic lines, and the one you are working on stays awake.
 
@@ -10,7 +10,7 @@ CalmSaver is a project by FS Kynd, a small design practice for calm technology.
 
 ## Download
 
-1. Get `CalmSaver-v0.1.2-win-x64-setup.exe` from the [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) and open it. It installs for your user only, so it needs no administrator rights.
+1. Get `CalmSaver-v0.1.3-win-x64-setup.exe` from the [releases page](https://github.com/FarshadSaffari/CalmSaver/releases) and open it. It installs for your user only, so it needs no administrator rights.
 2. Windows may show a blue warning, because the app is not signed. Choose **More info**, then **Run anyway**.
 3. CalmSaver lives in the system tray, next to the clock.
 
@@ -96,7 +96,7 @@ Scenes run at 30 FPS by default, and you can choose 60 or the native rate of the
 
 While no screen sleeps and settings are closed, CalmSaver is one small process: 12 to 22 MB of memory on the PC it was tested on. The part that draws the lines starts when a screen goes to sleep, so the screen is black for about half a second first.
 
-## Current status (`v0.1.2`)
+## Current status (`v0.1.3`)
 
 What has been tested so far:
 

@@ -23,6 +23,15 @@ You need 64-bit Windows 10 (build 19041 or later) or Windows 11, and the Microso
 A screen that goes to sleep is black for about half a second before the lines appear, because the part that draws them starts only then.
 
 ## Mac and Linux
-This version is for Windows only. The Mac and Linux test versions are still 0.1.1, on the [0.1.1 page](https://github.com/FarshadSaffari/CalmSaver/releases/tag/v0.1.1). If one of them tells you there is a newer version, you can ignore it for now.
+These are test versions. They pass automated tests, but nobody has tried them on a real Mac or Linux PC yet. If something does not work, please [open an issue](https://github.com/FarshadSaffari/CalmSaver/issues).
+
+- **Mac** (macOS 14 or later): download `CalmSaver-v0.1.3-mac-test.zip`, unzip it and move CalmSaver to Applications. macOS blocks it the first time, because the app is not signed. Open **System Settings**, **Privacy & Security**, and choose **Open Anyway**.
+- **Linux** (Ubuntu 22.04 or later, Debian 12 or later, Linux Mint): download `CalmSaver-v0.1.3-linux-test.deb`, open a terminal in that folder and run `sudo apt install ./CalmSaver-v0.1.3-linux-test.deb`. On Ubuntu's standard desktop, any input wakes all the screens. Sway and Hyprland are not supported.
+
+They are lighter too. While they wait, they take about 30 to 45 MB on a Mac and about 100 MB on Linux, measured on GitHub's test machines. Before, it was 95 to 160 MB on a Mac and 480 to 720 MB on Linux.
+
+Coming from 0.1.1? Quit CalmSaver first, then install the new one over it.
+
+Their source code is in the [`mac-linux-test-0.1.3`](https://github.com/FarshadSaffari/CalmSaver/tree/mac-linux-test-0.1.3) tag.
 
 Not tested yet: unplugging a monitor while it sleeps, and running for many hours.

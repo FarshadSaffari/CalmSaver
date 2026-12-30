@@ -20,10 +20,10 @@ To update, open **About** in the settings window and click **Check for updates**
 
 ### Mac and Linux (test versions)
 
-There are first test versions for Mac and Linux on the [0.1.1 release page](https://github.com/FarshadSaffari/CalmSaver/releases/tag/v0.1.1). They pass automated tests, but nobody has tried them on a real Mac or Linux PC yet. If something does not work, please [open an issue](https://github.com/FarshadSaffari/CalmSaver/issues).
+There are test versions for Mac and Linux on the [0.1.3 release page](https://github.com/FarshadSaffari/CalmSaver/releases/tag/v0.1.3). They pass automated tests, but nobody has tried them on a real Mac or Linux PC yet. If something does not work, please [open an issue](https://github.com/FarshadSaffari/CalmSaver/issues).
 
-- **Mac** (macOS 14 or later): `CalmSaver-v0.1.1-mac-test.zip`. macOS blocks it the first time, so read [how to install it](https://github.com/FarshadSaffari/CalmSaver/blob/mac/mac/README.md#install).
-- **Linux** (Ubuntu 22.04 or later, Debian 12 or later, Linux Mint): `CalmSaver-v0.1.1-linux-test.deb`. On Ubuntu's standard desktop, any input wakes all the screens. See [what works where](https://github.com/FarshadSaffari/CalmSaver/blob/mac/linux/README.md#what-works-where).
+- **Mac** (macOS 14 or later): `CalmSaver-v0.1.3-mac-test.zip`. macOS blocks it the first time, so read [how to install it](https://github.com/FarshadSaffari/CalmSaver/blob/mac/mac/README.md#install).
+- **Linux** (Ubuntu 22.04 or later, Debian 12 or later, Linux Mint): `CalmSaver-v0.1.3-linux-test.deb`. On Ubuntu's standard desktop, any input wakes all the screens. See [what works where](https://github.com/FarshadSaffari/CalmSaver/blob/mac/linux/README.md#what-works-where).
 
 The rest of this page is about the Windows version.
 

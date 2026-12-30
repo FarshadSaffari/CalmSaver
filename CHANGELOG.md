@@ -8,6 +8,10 @@ All notable changes to CalmSaver are documented in this file.
 
 - Closing the settings window no longer stops a screensaver that runs on another display. The screensaver window took the keyboard focus, so the next click or key press woke it.
 
+### Changed
+
+- The Mac and Linux test versions are now 0.1.3 too. They have the lighter scenes and also close their browser when nothing is on screen. On GitHub's test machines, waiting takes about 30 to 45 MB on a Mac and about 100 MB on Linux.
+
 ## [0.1.2] - 2026-12-28
 
 ### Added

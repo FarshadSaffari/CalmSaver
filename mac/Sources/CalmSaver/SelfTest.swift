@@ -8,6 +8,7 @@ final class SelfTest {
     let delegate: AppDelegate
     private let folder: URL
     private var failures = 0
+    private var hasWebGL = false
 
     init(folder: String) {
         setvbuf(stdout, nil, _IOLBF, 0)
@@ -62,6 +63,7 @@ final class SelfTest {
           const info = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); })()
         """) as? String ?? "unknown"
         let metal = MTLCreateSystemDefaultDevice()?.name ?? "none"
+        hasWebGL = !["none", "null", "unknown"].contains(graphics)
         print("graphics: WebGL2 = \(graphics), Metal = \(metal)")
         guard let display = delegate.displays.first else { return }
         let key = display.key
@@ -75,7 +77,7 @@ final class SelfTest {
             let onScreen = capture("screen-\(scene.id)")
             let lit = await drawn(delegate.overlays[key]?.page, "scene-\(scene.id)")
             print(String(format: "graphics: %@ drew %.1f%%, the screen shows %.1f%%", scene.name, lit, onScreen))
-            if ["none", "null", "unknown"].contains(graphics) {
+            if !hasWebGL {
                 print("skip \(scene.name): this machine has no WebGL2")
             } else {
                 check(lit > 1, String(format: "%@ draws on the display (%.1f%% lit)", scene.name, lit))
@@ -126,7 +128,7 @@ final class SelfTest {
             delegate.preview(key)
             await pause(2.5)
             let frames = await evaluate(delegate.overlays[key]?.page, "calmFrames") as? Int ?? 0
-            check(isAsleep(key) && frames > 0, "sleep \(turn) after the browser ended draws (\(frames) frames)")
+            check(isAsleep(key) && (frames > 0 || !hasWebGL), "sleep \(turn) after the browser ended draws (\(frames) frames)")
             delegate.sleepIdleOrWake()
             await pause(1)
             check(delegate.overlays.isEmpty, "and wake \(turn) closes the overlay")

@@ -3,7 +3,7 @@ name: Mac
 on:
   push:
     branches: [ mac ]
-    paths: [ "mac/**", "src/CalmSaver/Web/**", ".github/workflows/mac.yml" ]
+    paths: [ "mac/**", "src/CalmSaver/Web/**", "src/CalmSaver/CalmSaver.csproj", ".github/workflows/mac.yml" ]
 
 defaults:
   run:
